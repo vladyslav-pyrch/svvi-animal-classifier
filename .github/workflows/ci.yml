@@ -90,9 +90,13 @@ jobs:
         shell: bash
         run: |
           docker build --platform linux/amd64 -t svvi-classifier:ci .
-          container=$(docker run --rm -d -p 127.0.0.1:5128:8080 svvi-classifier:ci)
-          trap 'docker stop "$container"' EXIT
-          curl --fail --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:5128/ -o /dev/null
+          container=$(docker run -d -p 127.0.0.1:5128:8080 svvi-classifier:ci)
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          # Docker can reset a connection before ASP.NET finishes loading the model.
+          if ! curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 60 http://127.0.0.1:5128/ -o /dev/null; then
+            docker logs --tail 60 "$container"
+            exit 1
+          fi
           python3 -m delivery.smoke http://127.0.0.1:5128
           SVVI_UI_PORT=5128 npm --prefix src/frontend run test:e2e
       # Save the exact tested layers. The job with Azure access never rebuilds them.

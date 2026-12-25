@@ -154,6 +154,14 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("issuer: 'https://token.actions.githubusercontent.com'", template)
         self.assertNotIn("listCredentials(", template)
 
+    def test_startup_retries_connection_resets_and_fails_before_smoke_on_timeout(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        startup = workflow.split("container=$(docker run", 1)[1].split("python3 -m delivery.smoke", 1)[0]
+        self.assertIn("--retry-all-errors", startup)
+        self.assertIn("--retry-max-time", startup)
+        self.assertIn("--fail", startup)
+        self.assertIn("exit 1", startup)
+
     def test_workflow_gates_azure_access_and_promotes_only_the_tested_artifact(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         checks, deploy = workflow.split("\n  deploy:\n")

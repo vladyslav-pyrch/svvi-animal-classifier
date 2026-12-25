@@ -9,7 +9,7 @@ The [root Dockerfile](../Dockerfile) packages the React client, ASP.NET Core API
 
 ## First verified Azure release
 
-On 25 December 2026 at 19:32 UTC the [public application](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) and [direct revision](https://ca-faunalens--r9e534ba3d295.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) both returned the approved manifest and classified the synthetic portrait as butterfly at 94.57%. The initial release used a manual push from the tested working tree based on `c44b0c9`. It had no previous revision. The first hosted run of the new workflow requires the maintainer's push to main.
+On 25 December 2026 at 19:32 UTC the [public application](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) and [direct revision](https://ca-faunalens--r9e534ba3d295.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) both returned the approved manifest and classified the synthetic portrait as butterfly at 94.57%. The initial release used a manual push from the tested working tree based on `c44b0c9`. It had no previous revision.
 
 | Azure observation | Value |
 |---|---|
@@ -75,6 +75,8 @@ GitHub CLI must be signed in before `gh api`. The [configuration script](../deli
 3. The job pushes an image tagged with the commit, run ID and attempt. The [release script](../delivery/release.py) accepts only a `faunalens@sha256:…` reference. The digest printed by Docker is the release identity. A local Docker image ID can differ from a registry manifest digest.
 4. The script checks app ownership and records the existing traffic target. In [multiple revision mode](https://learn.microsoft.com/en-us/azure/container-apps/blue-green-deployment) it keeps traffic pinned to that revision while testing the new revision URL. Azure probes `GET /` on port 8080. The script checks the revision's image digest in Azure, then tests the client routes, JavaScript, missing assets, invalid upload and all ten scores for a synthetic portrait. After switching traffic it repeats the checks through the public host. The Actions summary records both revisions and the digest.
 5. For a first release Azure can serve the first ready revision immediately. A failed check disables ingress on the newly created app. On subsequent failures the script restores the previous traffic target, checks it and fails the job. Inspect the active route manually after an interrupted job or an Azure control-plane failure.
+
+The first request can be reset while the container loads the model. CI retries only the startup GET, with a 60-second retry budget. If the app stays unavailable, inspect the container logs in the frontend job. The workflow stops before saving the image. Upload and browser assertions still fail immediately.
 
 Keep `main` restricted to trusted changes. To pause delivery remove `AZURE_CLIENT_ID`. Re-run the configuration script to enable it. Run the workflow manually on the current main commit after fixing credentials or infrastructure.
 
