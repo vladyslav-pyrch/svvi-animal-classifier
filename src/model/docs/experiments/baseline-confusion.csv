@@ -1,0 +1,11 @@
+truth/prediction,cane,cavallo,elefante,farfalla,gallina,gatto,mucca,pecora,ragno,scoiattolo
+cane,310,17,1,16,27,57,15,5,5,33
+cavallo,22,173,6,9,17,3,21,3,3,5
+elefante,16,13,81,1,11,1,4,4,2,12
+farfalla,4,1,1,175,7,3,0,1,16,3
+gallina,12,4,0,9,261,4,0,1,6,13
+gatto,28,1,0,4,10,90,1,2,17,14
+mucca,27,19,1,6,13,4,101,8,5,3
+pecora,18,16,5,4,17,8,21,72,9,12
+ragno,6,5,1,40,6,12,0,0,394,18
+scoiattolo,8,0,0,8,14,10,1,0,15,130

@@ -1,0 +1,78 @@
+name: Workspace and application checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Check documentation links and contract inputs
+        run: python -I _tools/links.py
+      - name: Test agent routing and change checks
+        run: python -I _tools/test_workspace.py
+
+  model-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: src/model/requirements.txt
+      - run: python -m pip install -r src/model/requirements.txt
+      - name: Test Animals-10 preparation with offline fixtures
+        run: python -m unittest -v tests.test_dataset
+
+  model-baseline:
+    runs-on: ubuntu-latest
+    env:
+      TF_NUM_INTRAOP_THREADS: "2"
+      TF_NUM_INTEROP_THREADS: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: src/model/requirements*.txt
+      - run: python -m pip install -r src/model/requirements-training.txt
+      - name: Train, select, reload and compare the four CNNs on synthetic images
+        run: python -m unittest -v tests.test_baseline tests.test_experiments
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "11.0.x"
+      - name: Build the release configuration
+        run: dotnet build Svvi.AnimalClassifier.slnx -c Release
+      - name: Verify C# formatting
+        run: dotnet format Svvi.AnimalClassifier.slnx --verify-no-changes --no-restore
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - run: npm --prefix src/frontend ci
+      - run: npm --prefix src/frontend run lint
+      - run: npm --prefix src/frontend run build

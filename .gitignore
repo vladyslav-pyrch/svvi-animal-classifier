@@ -1,0 +1,25 @@
+# Local workflow evidence and tooling
+/workflow/*/output/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+/kaggle.json
+/src/model/kaggle.json
+
+# Keep raw images, training artifacts and hand-in copies local.
+/src/model/data/
+/src/model/runs/
+/src/model/submission/output/
+/submission/*/output/
+
+# Test and build products
+/tests/**/bin/
+/tests/**/obj/
+TestResults/
+playwright-report/
+test-results/

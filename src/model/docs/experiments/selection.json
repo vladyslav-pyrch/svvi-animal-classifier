@@ -1,0 +1,93 @@
+{
+  "selected": "flip",
+  "controls": {
+    "manifest_sha256": "e9224d81211e4414fe6516d7b3be8e90ee65a4e968300eb67d0d612cdc833e01",
+    "counts": {
+      "train": 20943,
+      "validation": 2618,
+      "test": 2618
+    },
+    "class_indices": {
+      "cane": 0,
+      "cavallo": 1,
+      "elefante": 2,
+      "farfalla": 3,
+      "gallina": 4,
+      "gatto": 5,
+      "mucca": 6,
+      "pecora": 7,
+      "ragno": 8,
+      "scoiattolo": 9
+    },
+    "labels": {
+      "cane": "dog",
+      "cavallo": "horse",
+      "elefante": "elephant",
+      "farfalla": "butterfly",
+      "gallina": "chicken",
+      "gatto": "cat",
+      "mucca": "cow",
+      "pecora": "sheep",
+      "ragno": "spider",
+      "scoiattolo": "squirrel"
+    },
+    "input": {
+      "height": 64,
+      "width": 64,
+      "channels": "RGB",
+      "interpolation": "bilinear",
+      "scale": "float32 / 255"
+    },
+    "epochs": 15,
+    "batch_size": 64,
+    "seed": 42,
+    "python": "3.13.5",
+    "versions": {
+      "tensorflow": "2.22.1",
+      "keras": "3.16.0",
+      "numpy": "2.5.5",
+      "pillow": "13.0.0",
+      "h5py": "3.14.0",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.10.0",
+      "matplotlib": "3.11.2"
+    },
+    "devices": [
+      "/physical_device:CPU:0"
+    ]
+  },
+  "candidates": {
+    "baseline": {
+      "epoch": 14,
+      "validation_accuracy": 0.6795263290405273,
+      "parameters": 496946,
+      "fit_seconds": 523.8677159000072,
+      "weights_sha256": "8a073372dc2d5d41037b575d9ef7ef3d65b137048d6060a5c6490fd232da041b",
+      "training_sha256": "6c6e7ea3957a9a7f33f8468f3684c6ca3a9d8bef6f23f59a00314f39c8bee0a9"
+    },
+    "compact": {
+      "epoch": 14,
+      "validation_accuracy": 0.673032820224762,
+      "parameters": 320250,
+      "fit_seconds": 310.5115487999865,
+      "weights_sha256": "d58976e15039c58b1f108ea01bda1d71925727fd4aadcc1a3777f755f930b70f",
+      "training_sha256": "8aa51642c41cbb8f0f567849adfc1e3b66a67a68599a5248691f35d34ecb01d4"
+    },
+    "gap": {
+      "epoch": 12,
+      "validation_accuracy": 0.6016042828559875,
+      "parameters": 66866,
+      "fit_seconds": 455.06652670001495,
+      "weights_sha256": "321ce51e23ecafa99e4aa2625c187546c2880e36bdb22b5bb07ed7f7c7d900b7",
+      "training_sha256": "a4a094a2da8b0ceed2c46521cc51ea5c2b51598d972718237824232c6d48f1ed"
+    },
+    "flip": {
+      "epoch": 11,
+      "validation_accuracy": 0.6917494535446167,
+      "parameters": 496946,
+      "fit_seconds": 457.7291559999867,
+      "weights_sha256": "ffabef1819883a706d89c0adb5c565491250ea9c7004b6518f2b3656fc687cf3",
+      "training_sha256": "ed9883414d5d7cfcd92008e03b84d0b12a23d6dafdf9db608655fcde3f572787"
+    }
+  }
+}
