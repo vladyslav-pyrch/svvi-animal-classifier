@@ -1,11 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+// Match the API segment only, so client routes like /apiary use the Vite shell.
+const proxy = { '^/api(?:/|\\?|$)': 'http://localhost:5296' }
+
 export default defineConfig({
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: 'serve',
-  },
+  server: { proxy },
+  preview: { proxy },
   plugins: [react()],
 })

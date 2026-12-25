@@ -11,7 +11,7 @@ Start with [data preparation](dataset.md), then train [the baseline](baseline.md
 
 ## 1. Prepare the data
 
-Start in `src/model/`. Use Python 3.13 and the [pinned dependency](../requirements.txt). Reserve about 2 GB for the archive and prepared files. The first download needs internet access. This public dataset worked without a Kaggle login. All later steps run offline.
+The training commands assume the model project root. Use Python 3.13 and the [pinned dependency](../requirements.txt). Reserve about 2 GB for the archive and prepared files. The first download needs internet access. This public dataset worked without a Kaggle login. All later steps run offline.
 
 On Windows with PowerShell, use the following commands for a fresh setup.
 
@@ -37,7 +37,7 @@ Run the [offline tests](../../../tests/test_dataset.py) from the repository root
 
 ## 2. Train a baseline
 
-From `src/model/` use the existing Python 3.13 environment. The [training dependencies](../requirements-training.txt) include the dataset requirements. The prepared files must already exist. The default fit holds 64 × 64 RGB arrays in RAM to avoid repeated decoding. Allow several GB of free memory.
+Use the existing Python 3.13 environment. The [training dependencies](../requirements-training.txt) include the dataset requirements. The prepared files must already exist. The default fit holds 64 × 64 RGB arrays in RAM to avoid repeated decoding. Allow several GB of free memory.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-training.txt
@@ -71,7 +71,7 @@ Run `python -m unittest -v tests.test_dataset tests.test_baseline tests.test_exp
 
 ## 4. Train and compare the experiments
 
-Follow the [predeclared plan](experiments.md). Use the same environment, threads, data and training settings as the baseline. Each command below runs in a separate process, in order, from `src/model` with the environment active. Start with the completed baseline in `runs/baseline`. Each variant creates a separate JSON/HDF5 pair. The run ID controls filenames. Only `--variant` changes the network.
+Follow the [predeclared plan](experiments.md). Use the same environment, threads, data and training settings as the baseline. Run each command below in a separate process, in order, with the environment active. Start with the completed baseline in `runs/baseline`. Each variant creates a separate JSON/HDF5 pair. The run ID controls filenames. Only `--variant` changes the network.
 
 ```powershell
 python train.py --variant compact
@@ -97,4 +97,8 @@ The [experiment record](experiments.md) contains the measured comparison, curves
 
 The combined Slovak report is `submission/output/hand-in/Zadanie-2-CNN.pdf`. The same local directory contains the seven project scripts and all four model pairs. The [rubric](../submission/rubric.md) maps the paper to assignment items and identifies the remaining separate full-screen IDE screenshot. Keep the 13-page baseline draft, review notes and run logs outside that directory.
 
-Follow the [standalone paper workflow](../submission/CONTEXT.md) when refreshing the report. Produce the [ONNX bundle](export.md) separately for the exam. Keep data and heavy run artifacts out of Git. Record retrievable artifact references and digests for any released model. A local ignored directory alone cannot reproduce a release.
+Follow the [standalone paper workflow](../submission/CONTEXT.md) when refreshing the report. Keep data and heavy run artifacts out of Git.
+
+## 6. Use the classifier in the exam application
+
+The [ONNX export and C# verification guide](export.md) describes the two runtime files, their hashes and the exact reconstruction steps. The ASP.NET Core project includes the approved bundle automatically. Keep the export scripts, ONNX graph and parity fixtures separate from the standalone assignment.

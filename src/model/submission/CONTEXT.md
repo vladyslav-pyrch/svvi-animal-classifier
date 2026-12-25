@@ -7,6 +7,7 @@ type: submission
 - Working `../docs/README.md` and actual checked run evidence named there.
 - Reference `rubric.md`, `../../../_templates/model-report.md`, `../Zadanie č.2 1.pdf`, `../sumbition-requirements.md` and selected pages of `../Príklad dokumentácie zadania č.2 1.pdf` for layout only.
 - Leave out exam slides, cloud instructions and unrelated coursework conventions.
+- The standalone paper assumes the model directory is the project root. Start reproduction with the first Python command. Keep parent repository paths and directory changes out of the report.
 
 ## Process
 1. Copy the table from the [rubric](rubric.md) into the working evidence review. Map every row to its run, actual output and final page. Obtain the real code screenshots, including the separate full-screen IDE capture. Protect personal details by preparing the desktop before capture.

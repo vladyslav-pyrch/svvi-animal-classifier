@@ -1,0 +1,177 @@
+"""Offline release gates. Live checks run separately against the packaged application."""
+
+import copy
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, call, patch
+
+from delivery.release import APP, app_body, current_revision, promote, release
+from delivery.smoke import FIXTURES, CheckFailed, check_prediction, smoke
+
+ROOT = Path(__file__).resolve().parents[1]
+IMAGE = "acrsvvitest.azurecr.io/faunalens@sha256:" + "a" * 64
+OLD = f"{APP}--r1"
+NEW = f"{APP}--r2"
+
+
+class SmokeTests(unittest.TestCase):
+    def setUp(self):
+        self.cases = json.loads((FIXTURES / "cases.json").read_text(encoding="utf-8"))
+        self.portrait = next(c for c in self.cases["cases"] if c["image"] == "portrait.png")
+        self.reply = dict(self.portrait, score=self.portrait["scores"][self.portrait["index"]])
+
+    def test_portrait_requires_the_right_winner_and_all_ten_keras_scores(self):
+        check_prediction(self.reply, self.portrait, self.cases)
+        for key, bad in (("score", 1), ("label", "dog"), ("index", 5), ("key", "cane"),
+                         ("scores", []), ("scores", [float("nan")] * 10)):
+            with self.subTest(key=key), self.assertRaises(CheckFailed):
+                check_prediction({**self.reply, key: bad}, self.portrait, self.cases)
+        drift = copy.deepcopy(self.reply)
+        drift["scores"][0] += 0.0002
+        drift["scores"][1] -= 0.0002
+        with self.assertRaisesRegex(CheckFailed, "differs from Keras"):
+            check_prediction(drift, self.portrait, self.cases)
+
+    @patch("delivery.smoke.request")
+    def test_wrong_revision_or_manifest_blocks_even_before_upload(self, request):
+        for revision, manifest in ((OLD, self.cases["manifestSha256"]), (NEW, "stale")):
+            request.return_value = json.dumps({"revision": revision, "manifestSha256": manifest})
+            with self.assertRaises(CheckFailed):
+                smoke("https://test.invalid", NEW)
+        self.assertEqual(request.call_count, 2)
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_app_pins_existing_traffic_and_pulls_by_identity(self):
+        app = app_body("/group", "austriaeast", IMAGE, "r2", OLD)
+        self.assertEqual(current_revision(app), OLD)
+        config = app["properties"]["configuration"]
+        template = app["properties"]["template"]
+        self.assertEqual(config["activeRevisionsMode"], "Multiple")
+        self.assertFalse(config["ingress"]["allowInsecure"])
+        self.assertEqual(config["ingress"]["targetPort"], 8080)
+        self.assertEqual(template["scale"], {"minReplicas": 0, "maxReplicas": 1})
+        self.assertEqual(template["containers"][0]["image"], IMAGE)
+        self.assertEqual(template["containers"][0]["probes"][0]["httpGet"]["path"], "/api/ready")
+        self.assertEqual(config["registries"], [
+            {"server": "acrsvvitest.azurecr.io", "identity": next(iter(app["identity"]["userAssignedIdentities"]))}
+        ])
+
+    def test_first_deployment_can_recover_latest_revision_from_azure(self):
+        app = app_body("/group", "austriaeast", IMAGE, "r2", None)
+        app["properties"]["latestReadyRevisionName"] = NEW
+        self.assertEqual(current_revision(app), NEW)
+        self.assertIsNone(current_revision(None))
+
+    def test_unknown_owner_or_manual_split_prevents_replacement(self):
+        app = app_body("/group", "austriaeast", IMAGE, "r2", OLD)
+        with self.assertRaises(CheckFailed):
+            current_revision({**app, "tags": {}})
+        app["properties"]["configuration"]["ingress"]["traffic"] = [
+            {"weight": 50, "revisionName": OLD}, {"weight": 50, "revisionName": NEW}
+        ]
+        with self.assertRaises(CheckFailed):
+            current_revision(app)
+
+    @patch("delivery.release.az")
+    def test_rejects_mutable_tag_or_invalid_revision_before_azure_access(self, az):
+        for bad, suffix in (("acrsvvitest.azurecr.io/faunalens:latest", "r2"), (IMAGE, "a/b"),
+                            (IMAGE[:-1], "r3"), ("docker.io/faunalens@sha256:" + "a" * 64, "r2")):
+            with self.assertRaises(CheckFailed):
+                release("rg-test", "austriaeast", bad, suffix)
+        az.assert_not_called()
+
+    def test_candidate_check_precedes_traffic_and_public_check_follows(self):
+        events = []
+        promote(NEW, OLD, lambda: events.append("created"),
+                lambda rev, direct: events.append((rev, direct)), events.append)
+        self.assertEqual(events, ["created", (NEW, True), NEW, (NEW, False)])
+
+    def test_bad_candidate_or_public_check_restores_and_verifies_previous_revision(self):
+        for fail_direct in (True, False):
+            with self.subTest(fail_direct=fail_direct):
+                routes = []
+                checked = []
+
+                def verify(revision, direct):
+                    checked.append((revision, direct))
+                    if revision == NEW and direct == fail_direct:
+                        raise CheckFailed("bad upload")
+
+                with self.assertRaisesRegex(CheckFailed, "bad upload"):
+                    promote(NEW, OLD, Mock(), verify, routes.append)
+                self.assertEqual(routes, [OLD] if fail_direct else [NEW, OLD])
+                self.assertEqual(checked[-1], (OLD, False))
+
+    def test_first_release_failure_disables_ingress_and_fails_the_job(self):
+        route = Mock()
+        with self.assertRaises(CheckFailed):
+            promote(NEW, None, Mock(), Mock(side_effect=CheckFailed("bad upload")), route)
+        route.assert_called_once_with(None)
+
+    @patch("delivery.release.smoke")
+    @patch("delivery.release.az")
+    def test_rollout_checks_the_live_digest_and_uses_both_azure_origins(self, az, smoke):
+        state = app_body("/group", "austriaeast", IMAGE, "r1", OLD)
+        state["name"] = APP
+        props = state["properties"]
+        ingress = props["configuration"]["ingress"]
+        ingress["fqdn"] = "app.example"
+
+        def azure(*args):
+            if args[0] == "account":
+                return "subscription"
+            if args[0] == "containerapp":
+                self.assertEqual(args[-1], f"{NEW}=100")
+                ingress["traffic"] = [{"revisionName": NEW, "weight": 100}]
+                return
+            if "put" in args:
+                body = json.loads(Path(args[-1].removeprefix("@")).read_bytes())
+                self.assertEqual(current_revision(body), OLD)
+                self.assertEqual(body["properties"]["template"]["containers"][0]["image"], IMAGE)
+                props["latestReadyRevisionName"] = NEW
+                return
+            url = args[-1].split("?")[0]
+            if url.endswith("/containerApps"):
+                return {"value": [state]}
+            if url.endswith("/revisions/" + NEW):
+                return {"properties": {"fqdn": "revision.example", "template": props["template"]}}
+            self.assertTrue(url.endswith("/" + APP))
+            return state
+
+        az.side_effect = azure
+        with patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}), patch("builtins.print"):
+            release("rg-test", "austriaeast", IMAGE, "r2")
+        self.assertEqual(smoke.call_args_list, [
+            call("https://revision.example", NEW), call("https://app.example", NEW)
+        ])
+
+    def test_foundation_enables_revision_traffic_and_excludes_registry_passwords(self):
+        template = (ROOT / "delivery/foundation.bicep").read_text(encoding="utf-8")
+        self.assertIn("environmentMode: 'WorkloadProfiles'", template)
+        self.assertIn("workloadProfileType: 'Consumption'", template)
+        self.assertIn("adminUserEnabled: false", template)
+        self.assertIn("anonymousPullEnabled: false", template)
+        self.assertIn("issuer: 'https://token.actions.githubusercontent.com'", template)
+        self.assertNotIn("listCredentials(", template)
+
+    def test_workflow_gates_azure_access_and_promotes_only_the_tested_artifact(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        checks, deploy = workflow.split("\n  deploy:\n")
+        self.assertNotIn("id-token: write", checks)
+        self.assertIn("needs: [workspace, model-data, model-baseline, backend, frontend, delivery]", deploy)
+        self.assertIn("github.event_name != 'pull_request' && github.ref == 'refs/heads/main'", deploy)
+        self.assertIn("cancel-in-progress: false", deploy)
+        self.assertLess(checks.index("run test:e2e"), checks.index("docker save"))
+        self.assertLess(deploy.index("docker load"), deploy.index("azure/login"))
+        self.assertIn("needs.frontend.outputs.image-id", deploy)
+        self.assertNotIn("docker build", deploy)
+        self.assertIn('--image "$repo@$digest"', deploy)
+        self.assertEqual([p.name for p in ROOT.glob("Dockerfile*")], ["Dockerfile"])
+        for directory in ("src/frontend", "src/backend", "src/model", "delivery"):
+            self.assertFalse(list((ROOT / directory).glob("Dockerfile*")))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -6,6 +6,19 @@ This repository connects two Software Vision in Industry assignments. First, tra
 
 **Start with the [model guide](src/model/docs/README.md).** The [environment guide](docs/environment.md) explains what runs today. The [application design](docs/architecture.md) and [deployment guide](docs/deployment.md) distinguish design goals from implemented behavior.
 
+## Try FaunaLens
+
+[Open the classifier on Azure](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io). Choose one of ten examples or upload a JPEG or PNG. The first request after an idle period can take longer while Azure starts the container.
+
+From the repository root with Docker running, build and start the application.
+
+```powershell
+docker build -t svvi-classifier:ui .
+docker run --rm -p 127.0.0.1:8080:8080 svvi-classifier:ui
+```
+
+Open [FaunaLens](http://127.0.0.1:8080). Choose a JPEG or PNG and select **Classify photo**, or click one of the ten examples. The [React UI](src/frontend/README.md) and [selected flip model](src/model/docs/export.md) share the same ASP.NET Core host. See the [local setup](docs/environment.md) to work without Docker.
+
 | Work | Requirements | How to check it |
 |---|---|---|
 | Standalone CNN | [Assignment](<src/model/Zadanie č.2 1.pdf>) · [Handover](src/model/sumbition-requirements.md) | [Scoring and evidence](src/model/submission/rubric.md) |

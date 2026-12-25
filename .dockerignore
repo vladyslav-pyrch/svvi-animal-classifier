@@ -1,0 +1,15 @@
+# Only files needed to build the two projects and the selected inference pair.
+**
+!src/frontend/package*.json
+!src/frontend/tsconfig*.json
+!src/frontend/index.html
+!src/frontend/vite.config.ts
+!src/frontend/playwright.config.ts
+!src/frontend/src/**
+!src/frontend/public/**
+!src/backend/*.cs
+!src/backend/*.csproj
+!src/backend/appsettings.json
+!src/backend/Features/**/*.cs
+!src/model/bundles/flip-v1/model.onnx
+!src/model/bundles/flip-v1/manifest.json

@@ -1,0 +1,82 @@
+[
+  {
+    "key": "cane",
+    "label": "dog",
+    "author": "Janneke Vreugdenhil & Anka Friedrich",
+    "url": "https://commons.wikimedia.org/wiki/File:Golden_Retriever_Dukedestiny01_drvd.jpg",
+    "license": "Public domain",
+    "terms": null
+  },
+  {
+    "key": "cavallo",
+    "label": "horse",
+    "author": "Ealdgyth",
+    "url": "https://commons.wikimedia.org/wiki/File:Halterstandingshotarabianone.jpg",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "key": "elefante",
+    "label": "elephant",
+    "author": "Yathin S Krishnappa",
+    "url": "https://commons.wikimedia.org/wiki/File:Elephas_maximus_(Bandipur).jpg",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "key": "farfalla",
+    "label": "butterfly",
+    "author": "Christian Fischer",
+    "url": "https://commons.wikimedia.org/wiki/File:VanessaAtalanta_Closeup.jpg",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "key": "gallina",
+    "label": "chicken",
+    "author": "CaptainVindaloo",
+    "url": "https://commons.wikimedia.org/wiki/File:Light_sussex_hen.jpg",
+    "license": "Public domain",
+    "terms": null
+  },
+  {
+    "key": "gatto",
+    "label": "cat",
+    "author": "Alvesgaspar",
+    "url": "https://commons.wikimedia.org/wiki/File:Cat_November_2010-1a.jpg",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "key": "mucca",
+    "label": "cow",
+    "author": "Hayden Soloviev",
+    "url": "https://commons.wikimedia.org/wiki/File:Holstein-Friesian_in_Dundee,_Quebec.jpg",
+    "license": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+    "key": "pecora",
+    "label": "sheep",
+    "author": "J gareth p",
+    "url": "https://commons.wikimedia.org/wiki/File:7_month_old_Suffolk_Ram_Lamb.JPG",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "key": "ragno",
+    "label": "spider",
+    "author": "Kaldari",
+    "url": "https://commons.wikimedia.org/wiki/File:Kaldari_Phidippus_audax_02.jpg",
+    "license": "CC0",
+    "terms": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+    "key": "scoiattolo",
+    "label": "squirrel",
+    "author": "Peter Trimming",
+    "url": "https://commons.wikimedia.org/wiki/File:Squirrel_posing.jpg",
+    "license": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0"
+  }
+]

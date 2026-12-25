@@ -1,122 +1,71 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useRef, type ReactNode } from 'react'
+import { CircleHelp, Cpu, X } from 'lucide-react'
+import { ClassifyPhoto } from './classify/ClassifyPhoto'
+import animals from './classify/animals.json'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
-
+function InfoDialog({ title, children, icon }: { title: string; children: ReactNode; icon?: ReactNode }) {
+  const modal = useRef<HTMLDialogElement>(null)
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <button className="info-button" onClick={() => modal.current?.showModal()}>
+        {icon}{title}
+      </button>
+      <dialog ref={modal} aria-label={title} onClick={(event) => {
+        if (event.target === event.currentTarget) modal.current?.close()
+      }}>
+        <div className="dialog-content">
+          <div className="heading">
+            <h2>{title}</h2>
+            <button className="icon-button" aria-label="Close" onClick={() => modal.current?.close()}>
+              <X />
+            </button>
+          </div>
+          {children}
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      </dialog>
     </>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <>
+      <header>
+        <div className="wrap">
+          <div className="brand"><img src="/favicon.svg" width="36" height="36" alt="" />FaunaLens</div>
+          <InfoDialog title="How it works" icon={<CircleHelp size={18} />}>
+            <h3>Choose a photo</h3>
+            <p>Use a JPG or PNG up to 8 MB. A single animal in clear view works best. The model accepts images up to 8,192 pixels per side and 16,777,216 pixels overall.</p>
+            <h3>Classify it</h3>
+            <p>Review your preview, then select Classify photo to send it to the server. Example photos run immediately. The app does not keep your uploads after the request.</p>
+            <h3>Read the scores</h3>
+            <p>The neural network scores the ten animals shown in the gallery. It always picks one, even if your photo shows something else. A high score can still be wrong.</p>
+            <p>The Animals-10 model identified 68.91% of 2,618 test images correctly. This measures overall accuracy across the test set.</p>
+          </InfoDialog>
+        </div>
+      </header>
+      <main className="wrap">
+        <section className="hero">
+          <h1>Animal classifier</h1>
+          <p>Upload a photo to find the closest match among 10 animal classes.</p>
+        </section>
+        <ClassifyPhoto />
+      </main>
+      <footer className="wrap">
+        <span><Cpu size={16} />Powered by ONNX Runtime</span>
+        <InfoDialog title="Photo credits">
+          <p>Example photos come from Wikimedia Commons. The gallery frames each thumbnail to fit. Classification uses the entire photo.</p>
+          <ul className="credits">
+            {animals.map(({ key, label, author, url, license, terms }) => (
+              <li key={key}>
+                <a href={url} target="_blank" rel="noreferrer">{label}</a> by {author}
+                {' · '}{terms ? <a href={terms} target="_blank" rel="noreferrer">{license}</a> : license}
+              </li>
+            ))}
+          </ul>
+        </InfoDialog>
+      </footer>
+    </>
+  )
+}

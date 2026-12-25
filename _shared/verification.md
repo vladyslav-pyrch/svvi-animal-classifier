@@ -7,7 +7,7 @@ Run from the repository root after [setup](../docs/environment.md). Use the rows
 
 ## Available now
 
-[GitHub Actions](../.github/workflows/ci.yml) runs the workspace, model-data, model-baseline, backend and frontend jobs on pull requests, pushes to main and manual dispatch. The workflow has read-only repository permissions. It builds and checks the current projects. Cloud promotion is a separate future stage.
+[GitHub Actions](../.github/workflows/ci.yml) runs the workspace, model-data, model-baseline, backend and frontend jobs on pull requests, pushes to main and manual dispatch. The delivery job runs offline release tests and compiles the infrastructure. The deploy job requires all six CI jobs, a configured client ID and a trusted main run. Only deploy receives the OIDC permission.
 
 | Scope | Command | Passing evidence |
 |---|---|---|
@@ -16,6 +16,9 @@ Run from the repository root after [setup](../docs/environment.md). Use the rows
 | Offline dataset tests | `python -m unittest -v tests.test_dataset` with the [model environment](../src/model/docs/README.md) active | Offline fixture suite passes with no skips. CI uses the same invocation |
 | Prepared data, local only | `python src/model/prepare.py --verify` in that environment | Confirm digest, totals and class map against the [dataset record](../src/model/docs/dataset.md) for the default seed |
 | CNN fixture tests | `python -m unittest -v tests.test_baseline tests.test_experiments` with the [training dependencies](../src/model/requirements-training.txt) | Train each network for one synthetic epoch. Check architecture, reload, ordering, probabilities, validation-only selection and paired results. No dataset download |
+| ONNX export | `python -m unittest -v tests.test_export` with [export dependencies](../src/model/requirements-export.txt) | Convert a fresh inference-only network and check the actual graph, selection, labels and portable Keras fixtures. Runs in model-baseline CI |
+| C# inference and HTTP | `dotnet test Svvi.AnimalClassifier.slnx -c Release -- RunConfiguration.TreatNoTestsAsError=true` | Backend CI runs the real ONNX graph and upload path against all 15 portable cases. Check discovery and negative tests |
+| Real-image parity, local | [Full parity commands](../src/model/docs/export.md) with `SVVI_PARITY_DATA` set | 2,618 inputs with matching tensors, all scores and labels within the stated contract. Repeat with `SVVI_PARITY_PORT` for the published host |
 | Four-model comparison, local only | Follow the [experiment protocol](../src/model/docs/experiments.md) and [commands](../src/model/docs/README.md) | Freeze selection from the four histories before testing the variants. Check identical inputs, aligned predictions, gains and losses against the baseline, and inspect the Slovak figures |
 | Full baseline, local only | Follow the [model guide](../src/model/docs/README.md) with a new run path | Confirm data identity, chosen validation epoch, reload error and independent agreement with the full prediction table |
 | Tracked edits | `git diff --check` and `git diff --cached --check` | No whitespace errors. Inspect new files with `git status --short --untracked-files=all` |
@@ -23,13 +26,18 @@ Run from the repository root after [setup](../docs/environment.md). Use the rows
 | C# style after restore | `dotnet format Svvi.AnimalClassifier.slnx --verify-no-changes --no-restore` | Zero format violations |
 | Frontend lint | `npm --prefix src/frontend run lint` | Oxlint exits successfully. Review warnings |
 | Frontend type check and production build | `npm --prefix src/frontend run build` | TypeScript and Vite succeed and produce `dist/index.html` |
+| Frontend unit and component tests | `npm --prefix src/frontend test` | Vitest discovers both suites. Validate file and score boundaries, replacement, cancellation, retry and cleanup |
+| Browser integration | Install Chromium following the [client guide](../src/frontend/README.md), then run `npm --prefix src/frontend run test:e2e` | Five Chromium tests exercise the published host. CI builds the [combined image](../Dockerfile) and sets `SVVI_UI_PORT` to test it directly |
+| Local container | [Docker commands and verification](../docs/deployment.md) | Serve React and the real model on the same origin. Check the image ID, non-root runtime, examples, deep links, API failures and full local parity before release |
+| Release logic and architecture | `python -m unittest -v tests.test_delivery` and `az bicep build --file delivery/foundation.bicep --stdout` | Check actual discovery, the tested-image handoff, malformed inputs, first failure and rollback. Bicep must compile |
+| Candidate and production | `python -m delivery.smoke http://127.0.0.1:8080` and [revision checks](../docs/deployment.md) | Reject a stale revision. Exercise both real inference and malformed input. Check live traffic, readiness, image digest and the browser suite before recording a deployment |
 
 ## Add with each feature
 
 The fixture tests do not certify a complete training run or deployment. Register the real invocation and CI job here when a suite lands. Run the focused regression, then all affected rows from the [coverage matrix](../tests/coverage.md).
 
 - **Model** — Exercise the offline fixture before expensive runs. Follow the [model guide](../src/model/docs/README.md) for real experiments and [parity](../src/model/docs/export.md) for serving.
-- **.NET** — Once test projects belong to the solution, run `dotnet test Svvi.AnimalClassifier.slnx -c Release`. Verify nonzero discovery per required unit, HTTP and architecture suite.
-- **UI and browser** — Register actual package scripts and install the chosen runner's browser dependencies. Run unit and component tests and exercise the production container through a browser.
+- **.NET** — Check discovery of the inference and HTTP tests above. Register additional architecture checks when implemented.
+- **UI and browser** — Keep the published-host and container tests aligned. Review new screenshots at narrow and wide sizes after changing the upload flow.
 - **Delivery** — Follow [packaging and promotion](../docs/deployment.md). Separate evidence for the candidate image from proof of the live revision.
 - **Human-facing work** — Follow the [CNN handover](../src/model/submission/CONTEXT.md) or [exam route](../submission/CONTEXT.md). Check the rendered artifact, sources and timing as applicable.

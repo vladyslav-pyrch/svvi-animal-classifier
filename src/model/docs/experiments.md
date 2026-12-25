@@ -120,4 +120,4 @@ These runs used a working tree based on `926aa12`. Each `training.json` records 
 
 The local `src/model/runs/` folder contains `selection.json`, `comparison/` and one directory per network with its model pair, training record and evaluation. The engineering figures and small tables above are copies of that evidence. The Slovak report is `src/model/submission/output/hand-in/Zadanie-2-CNN.pdf`. The [rubric](../submission/rubric.md) records remaining hand-in checks.
 
-The original 11,560-image comparison in the baseline record is excluded from selection. All four networks here use the requested proportional split and its unequal training counts. The validation choice is a candidate for [export and C# parity checks](export.md). No serving bundle has been verified.
+The original 11,560-image comparison in the baseline record is excluded from selection. All four networks here use the requested proportional split and its unequal training counts. The selected `flip` checkpoint passed [ONNX Runtime parity in C#](export.md) on the same 2,618 held-out photographs.

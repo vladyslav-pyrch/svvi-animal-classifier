@@ -6,4 +6,27 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+    <InternalsVisibleTo Include="Inference.Tests" />
+    <Content Include="../model/bundles/flip-v1/model.onnx;../model/bundles/flip-v1/manifest.json"
+             Link="model/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Docker supplies its own clean Vite build. Local publication uses the installed npm dependencies. -->
+  <Target Name="PublishReact" AfterTargets="ComputeFilesToPublish">
+    <Exec Condition="'$(FrontendDist)' == ''" WorkingDirectory="../frontend" Command="npm run build" />
+    <PropertyGroup>
+      <FrontendDist Condition="'$(FrontendDist)' == ''">../frontend/dist</FrontendDist>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(FrontendDist)/index.html')" Text="Missing React build at $(FrontendDist)." />
+    <ItemGroup>
+      <FrontendAssets Include="$(FrontendDist)/**/*" />
+      <ResolvedFileToPublish Include="@(FrontendAssets)"
+                             RelativePath="wwwroot/%(FrontendAssets.RecursiveDir)%(FrontendAssets.Filename)%(FrontendAssets.Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

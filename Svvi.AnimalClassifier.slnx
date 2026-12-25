@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="src/backend/Svvi.AnimalClassifier.Api.csproj" />
+  <Project Path="tests/Inference.Tests/Inference.Tests.csproj" />
 </Solution>

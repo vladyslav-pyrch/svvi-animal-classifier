@@ -1,0 +1,6 @@
+# Preserve byte hashes across Git checkouts on Windows and Linux.
+src/model/bundles/**/manifest.json text eol=lf
+*.onnx binary
+*.f32 binary
+tests/fixtures/**/*.png binary
+tests/fixtures/**/*.jpg binary

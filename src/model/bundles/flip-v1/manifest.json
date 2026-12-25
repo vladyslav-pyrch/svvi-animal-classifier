@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "version": "flip-v1",
+  "run": "flip",
+  "epoch": 11,
+  "splitSha256": "e9224d81211e4414fe6516d7b3be8e90ee65a4e968300eb67d0d612cdc833e01",
+  "weightsSha256": "ffabef1819883a706d89c0adb5c565491250ea9c7004b6518f2b3656fc687cf3",
+  "modelSha256": "ca40837063f85e906b28404568ba204a660c1b4a610c97ec718b9fdac3d7774a",
+  "converter": {
+    "tf2onnx": "1.18.0",
+    "onnx": "1.24.0",
+    "tensorflow": "2.22.1",
+    "keras": "3.16.0",
+    "opset": 17
+  },
+  "input": {
+    "name": "image",
+    "type": "float32",
+    "shape": [
+      1,
+      64,
+      64,
+      3
+    ],
+    "layout": "NHWC",
+    "dynamicAxes": []
+  },
+  "output": {
+    "name": "probabilities",
+    "type": "float32",
+    "shape": [
+      1,
+      10
+    ],
+    "layout": "NC",
+    "dynamicAxes": [],
+    "meaning": "softmax"
+  },
+  "preprocessing": {
+    "decoder": "Pillow RGB reference, SkiaSharp JPEG/PNG",
+    "orientation": "stored pixels, ignore EXIF",
+    "alpha": "discard without compositing",
+    "resize": "Pillow bilinear, stretch full image, round to uint8 per axis",
+    "scale": "RGB float32 / 255",
+    "insideGraph": false
+  },
+  "classes": [
+    {
+      "index": 0,
+      "key": "cane",
+      "label": "dog"
+    },
+    {
+      "index": 1,
+      "key": "cavallo",
+      "label": "horse"
+    },
+    {
+      "index": 2,
+      "key": "elefante",
+      "label": "elephant"
+    },
+    {
+      "index": 3,
+      "key": "farfalla",
+      "label": "butterfly"
+    },
+    {
+      "index": 4,
+      "key": "gallina",
+      "label": "chicken"
+    },
+    {
+      "index": 5,
+      "key": "gatto",
+      "label": "cat"
+    },
+    {
+      "index": 6,
+      "key": "mucca",
+      "label": "cow"
+    },
+    {
+      "index": 7,
+      "key": "pecora",
+      "label": "sheep"
+    },
+    {
+      "index": 8,
+      "key": "ragno",
+      "label": "spider"
+    },
+    {
+      "index": 9,
+      "key": "scoiattolo",
+      "label": "squirrel"
+    }
+  ]
+}
