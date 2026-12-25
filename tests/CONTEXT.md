@@ -8,7 +8,7 @@ type: verification
 - Reference `../_shared/impact.md`, `../_shared/verification.md` and `../docs/architecture.md`.
 
 ## Process
-1. Choose affected rows from the [coverage matrix](coverage.md). Name each test by behavior, situation and expected result, for example `UnknownApiPath_Returns404InsteadOfIndexHtml`. Include one valid control and the meaningful boundary failures. Put regressions at the lowest level that exposes the defect.
+1. Choose affected rows from the [coverage matrix](coverage.md). Name each test by behavior, situation and expected result, for example `NonMultipartUpload_ReturnsUnsupportedMediaType`. Include one valid control and the meaningful boundary failures. Put regressions at the lowest level that exposes the defect.
 2. Reproduce the failure first or demonstrate that a deliberate local violation is detected. For changed requirements, document why the old assertion is obsolete and add its replacement. Preserve unrelated expectations. Review snapshots and fixture provenance before updating them.
 3. Keep tests independent, deterministic and free of private inputs or real cloud credentials. Use the real decoder and model for parity and release smoke checks. Keep training out of regular CI. Exercise the packaged app for E2E.
 4. Register newly introduced suite commands, dependencies, discovery paths and CI jobs in the same change. Run focused tests, then all affected suites. Capture test totals, failures, skips and the real environment.

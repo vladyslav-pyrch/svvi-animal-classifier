@@ -34,12 +34,10 @@ class SmokeTests(unittest.TestCase):
             check_prediction(drift, self.portrait, self.cases)
 
     @patch("delivery.smoke.request")
-    def test_wrong_revision_or_manifest_blocks_even_before_upload(self, request):
-        for revision, manifest in ((OLD, self.cases["manifestSha256"]), (NEW, "stale")):
-            request.return_value = json.dumps({"revision": revision, "manifestSha256": manifest})
-            with self.assertRaises(CheckFailed):
-                smoke("https://test.invalid", NEW)
-        self.assertEqual(request.call_count, 2)
+    def test_broken_spa_fallback_blocks_release_before_upload(self, request):
+        request.side_effect = [b"<title>FaunaLens</title>", b"missing client route"]
+        with self.assertRaisesRegex(CheckFailed, "refresh route"):
+            smoke("https://test.invalid")
 
 
 class ReleaseTests(unittest.TestCase):
@@ -53,7 +51,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(config["ingress"]["targetPort"], 8080)
         self.assertEqual(template["scale"], {"minReplicas": 0, "maxReplicas": 1})
         self.assertEqual(template["containers"][0]["image"], IMAGE)
-        self.assertEqual(template["containers"][0]["probes"][0]["httpGet"]["path"], "/api/ready")
+        self.assertEqual(template["containers"][0]["probes"][0]["httpGet"]["path"], "/")
         self.assertEqual(config["registries"], [
             {"server": "acrsvvitest.azurecr.io", "identity": next(iter(app["identity"]["userAssignedIdentities"]))}
         ])
@@ -144,7 +142,7 @@ class ReleaseTests(unittest.TestCase):
         with patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}), patch("builtins.print"):
             release("rg-test", "austriaeast", IMAGE, "r2")
         self.assertEqual(smoke.call_args_list, [
-            call("https://revision.example", NEW), call("https://app.example", NEW)
+            call("https://revision.example"), call("https://app.example")
         ])
 
     def test_foundation_enables_revision_traffic_and_excludes_registry_passwords(self):

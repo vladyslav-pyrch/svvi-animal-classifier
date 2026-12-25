@@ -19,7 +19,7 @@ On 25 December 2026 at 19:32 UTC the [public application](https://ca-faunalens.i
 | Registry reference | `acrsvvidilp7zoxgoyj4.azurecr.io/faunalens@sha256:9e534ba3d29587f4363a726cd3a144970a8a96b929d250d747134cee1c1341c4` |
 | Runtime | External HTTPS to port 8080, 0.5 CPU, 1 GiB RAM, 0–1 replicas per revision |
 
-Use [readiness](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io/api/ready) and the commands below to identify the current release. A new successful deployment changes the serving revision.
+Use the Azure traffic and image commands below to identify the current release. A new successful deployment changes the serving revision.
 
 ## Build and run
 
@@ -73,7 +73,7 @@ GitHub CLI must be signed in before `gh api`. The [configuration script](../deli
 1. A pull request, push to `main` or manual dispatch runs the workspace, dataset, model, backend, frontend and delivery jobs. They run without Azure access. The frontend job checks the candidate with [HTTP smoke tests](../delivery/smoke.py) and Chromium before archiving the image for one day.
 2. On configured main runs the deploy job waits for all six checks. It serializes promotions, rejects a stale commit and compares the downloaded image ID with the one that passed browser testing. Only this job can request an OIDC token. No Azure publish profile or password is stored.
 3. The job pushes an image tagged with the commit, run ID and attempt. The [release script](../delivery/release.py) accepts only a `faunalens@sha256:…` reference. The digest printed by Docker is the release identity. A local Docker image ID can differ from a registry manifest digest.
-4. The script checks app ownership and records the existing traffic target. In [multiple revision mode](https://learn.microsoft.com/en-us/azure/container-apps/blue-green-deployment) it keeps traffic pinned to that revision while testing the new revision URL. It verifies the configured image digest, readiness, manifest, client routes, JavaScript, 404, invalid upload and all ten scores for a synthetic portrait. After switching traffic it repeats the checks through the public host. The Actions summary records both revisions and the digest.
+4. The script checks app ownership and records the existing traffic target. In [multiple revision mode](https://learn.microsoft.com/en-us/azure/container-apps/blue-green-deployment) it keeps traffic pinned to that revision while testing the new revision URL. Azure probes `GET /` on port 8080. The script checks the revision's image digest in Azure, then tests the client routes, JavaScript, missing assets, invalid upload and all ten scores for a synthetic portrait. After switching traffic it repeats the checks through the public host. The Actions summary records both revisions and the digest.
 5. For a first release Azure can serve the first ready revision immediately. A failed check disables ingress on the newly created app. On subsequent failures the script restores the previous traffic target, checks it and fails the job. Inspect the active route manually after an interrupted job or an Azure control-plane failure.
 
 Keep `main` restricted to trusted changes. To pause delivery remove `AZURE_CLIENT_ID`. Re-run the configuration script to enable it. Run the workflow manually on the current main commit after fixing credentials or infrastructure.
@@ -112,7 +112,7 @@ $ingress = $app.properties.configuration.ingress
 $ingress.traffic
 $revision = ($ingress.traffic | Where-Object weight -EQ 100).revisionName
 az containerapp revision show -g $group -n ca-faunalens --revision $revision --query properties.template.containers[0].image -o tsv
-python -m delivery.smoke "https://$($ingress.fqdn)" --revision $revision
+python -m delivery.smoke "https://$($ingress.fqdn)"
 $env:SVVI_APP_HOST = $ingress.fqdn
 try { npm --prefix src/frontend run test:e2e } finally { Remove-Item Env:SVVI_APP_HOST }
 ```

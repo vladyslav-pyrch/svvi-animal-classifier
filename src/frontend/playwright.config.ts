@@ -15,7 +15,7 @@ export default defineConfig({
   workers: 1,
   use: { baseURL, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure' },
   webServer: host || process.env.SVVI_UI_PORT ? undefined : {
-    command: `dotnet publish ../backend -c Release -o ../backend/bin/ui-test && dotnet ../backend/bin/ui-test/Svvi.AnimalClassifier.Api.dll --urls ${baseURL}`,
+    command: `dotnet publish ../backend -c Release -o ../backend/bin/ui-test && cd ../backend/bin/ui-test && dotnet Svvi.AnimalClassifier.Api.dll --urls ${baseURL}`,
     url: baseURL,
     timeout: 120_000,
   },

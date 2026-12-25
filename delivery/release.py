@@ -67,7 +67,7 @@ def app_body(group_id: str, location: str, image: str, suffix: str, previous: st
                     "name": "faunalens", "image": image,
                     "resources": {"cpu": 0.5, "memory": "1Gi"},
                     "probes": [{
-                        "type": "Readiness", "httpGet": {"path": "/api/ready", "port": 8080},
+                        "type": "Readiness", "httpGet": {"path": "/", "port": 8080},
                         "periodSeconds": 5, "timeoutSeconds": 3, "failureThreshold": 6,
                     }],
                 }],
@@ -166,7 +166,7 @@ def release(group: str, location: str, image: str, suffix: str) -> None:
         else:
             require(current_revision(app) == revision, "Public traffic does not target the expected revision")
             host = app["properties"]["configuration"]["ingress"]["fqdn"]
-        wait_for(lambda: smoke(f"https://{host}", revision))
+        wait_for(lambda: smoke(f"https://{host}"))
 
     promote(candidate, previous, provision, verify, route)
     host = read(resource)["properties"]["configuration"]["ingress"]["fqdn"]

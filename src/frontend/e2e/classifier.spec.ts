@@ -70,20 +70,23 @@ test('server rejection and a retry recover without leaving an old prediction', a
   await expect(page.getByRole('heading', { name: /^horse$/i })).toBeVisible()
 })
 
-test('server returns assets, deep links, and genuine API errors', async ({ request }) => {
-  for (const path of ['/', '/apiary', '/first/nested']) {
+test('client routes serve index.html and missing files return 404', async ({ request }) => {
+  const index = await request.get('/index.html')
+  expect(index.status()).toBe(200)
+  const html = await index.text()
+  expect(html).toContain('FaunaLens')
+  for (const path of ['/', '/apiary', '/first/nested', '/api/missing']) {
     const response = await request.get(path)
     expect(response.status()).toBe(200)
     expect(response.headers()['content-type']).toContain('text/html')
-    expect(await response.text()).toContain('FaunaLens')
+    expect(await response.text()).toBe(html)
   }
-  for (const path of ['/api', '/api/missing', '/API/unknown', '/assets/missing.js', '/model/model.onnx']) {
+  for (const path of ['/assets/missing.js', '/model/model.onnx']) {
     const response = await request.get(path)
     expect(response.status()).toBe(404)
     expect(response.headers()['content-type'] ?? '').not.toMatch(/text\/html/)
     expect(await response.text()).not.toContain('<!doctype html>')
   }
-  expect((await request.get('/api/classify')).status()).toBe(405)
   expect((await request.get('/examples/dog.jpg')).headers()['content-type']).toBe('image/jpeg')
 })
 

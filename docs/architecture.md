@@ -7,7 +7,7 @@ By **Vladyslav Pyrch**
 
 ## Running inference
 
-The [ASP.NET Core host](../src/backend/Program.cs) loads one verified CPU session before accepting requests. The [ClassifyImage slice](../src/backend/Features/ClassifyImage/ClassifyImage.cs) accepts a single multipart file. The decoder bounds the work, reads stored pixels and converts them to the same RGB tensor as the training pipeline. The [classifier](../src/backend/Features/ClassifyImage/AnimalClassifier.cs) runs ONNX Runtime, checks the distribution and maps the first maximum through the approved class list. The [model guide](../src/model/docs/export.md) owns the tensor specification, label order, model identity and numerical evidence.
+The [ASP.NET Core host](../src/backend/Program.cs) loads one verified CPU session before accepting requests. It defines the `POST /api/classify` Minimal API handler inline with `MapPost`. The handler validates one multipart file and maps the result or error to an HTTP response. The [decoder](../src/backend/Features/ClassifyImage/ImageInput.cs) bounds the work, reads stored pixels and converts them to the same RGB tensor as the training pipeline. The [classifier](../src/backend/Features/ClassifyImage/AnimalClassifier.cs) runs ONNX Runtime, checks the distribution and maps the first maximum through the approved class list. The [model guide](../src/model/docs/export.md) owns the tensor specification, label order, model identity and numerical evidence.
 
 The published service needs no Python, Kaggle access or training dataset. It allows two concurrent classifications and four waiting requests. ASP.NET may buffer uploads to temporary storage during a request. The application stores no uploaded images after the request and uses no client filename as a path. Cancellation is checked during reading, resizing and inference.
 
@@ -44,7 +44,7 @@ Handler errors use `application/problem+json` with `status` and `title`. For exa
 
 ## Readiness and release checks
 
-ASP.NET loads the approved manifest and model before it opens the port. The readiness probe uses `GET /api/ready` to identify the process answering a request. Azure supplies `CONTAINER_APP_REVISION`, with `local` as the fallback outside Container Apps. This endpoint neither accepts a photo nor runs the network. The [release smoke test](../delivery/smoke.py) separately uploads a synthetic portrait and compares the ten scores with the [Keras reference](../tests/fixtures/flip-v1/cases.json). The [deployment guide](deployment.md) explains how traffic reaches a verified revision.
+ASP.NET loads the approved manifest and model before it opens the port. Azure probes `GET /` to check that the host serves React. The [release smoke test](../delivery/smoke.py) separately uploads a synthetic portrait and compares the ten scores with the [Keras reference](../tests/fixtures/flip-v1/cases.json). The [deployment guide](deployment.md) explains how traffic reaches a verified revision.
 
 ## React client and routing
 
@@ -54,12 +54,9 @@ The [response parser](../src/frontend/src/classify/api.ts) checks ten bounded pr
 
 | Request | Current behavior |
 |---|---|
-| `GET /api/ready` | 200 after startup, with `revision` and `manifestSha256`. Responses set `Cache-Control: no-store` |
 | `POST /api/classify` | Existing inference endpoint |
-| `GET /api/classify` | 405 |
-| Bare `/api` and unknown API routes | 404 without a client page |
 | Existing file such as `/examples/dog.jpg` | Static file with its own MIME type |
 | `GET /`, `/classify/new` and `/apiary` | React entry page, including a direct refresh |
 | Missing file such as `/assets/missing.js` or `/model/model.onnx` | 404 |
 
-[Program.cs](../src/backend/Program.cs) checks the API path segment before handling static files. Only GET and HEAD outside that segment can reach the SPA. The static provider is rooted in published `wwwroot`, or the local Vite `dist` directory in Development. Missing extensionless client paths use the entry page. In development the JSON endpoint also works before the first local UI build. The [publish target](../src/backend/Svvi.AnimalClassifier.Api.csproj) requires an actual entry page.
+[Program.cs](../src/backend/Program.cs) serves assets with `UseStaticFiles()`. `POST /api/classify` is the only API endpoint. `MapFallbackToFile("index.html")` serves React for unmatched extensionless GET and HEAD requests, including paths under `/api`. Missing assets still return 404. The [launch profiles](../src/backend/Properties/launchSettings.json) point the web root at Vite’s `dist` directory. The [publish target](../src/backend/Svvi.AnimalClassifier.Api.csproj) places the same build in `wwwroot`.

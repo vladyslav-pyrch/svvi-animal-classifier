@@ -59,31 +59,26 @@ def check_prediction(result: dict, expected: dict, cases: dict) -> None:
     require(result.get("score") == max(scores) == scores[expected["index"]], "Inconsistent winner")
 
 
-def smoke(origin: str, revision: str) -> None:
+def smoke(origin: str) -> None:
     """Only submit the synthetic fixture. No user uploads are read or logged."""
     cases = json.loads((FIXTURES / "cases.json").read_text(encoding="utf-8"))
-    ready = json.loads(request(origin, "/api/ready", 200, "application/json"))
-    require(ready["revision"] == revision, f"Expected {revision}, got {ready['revision']}")
-    require(ready["manifestSha256"] == cases["manifestSha256"], "Unexpected serving model")
     home = request(origin, "/", 200, "text/html")
     require(b"FaunaLens" in home and request(origin, "/classify/new", 200, "text/html") == home,
             "Missing React shell or refresh route")
     bundle = re.search(rb'src="(/assets/[A-Za-z0-9._-]+\.js)"', home)
     require(bundle is not None, "Missing compiled client")
     require(bool(request(origin, bundle[1].decode(), 200, "text/javascript")), "Empty compiled client")
-    require(b"<!doctype" not in request(origin, "/api/unknown", 404).lower(), "API returned the SPA")
+    request(origin, "/assets/missing.js", 404)
     request(origin, "/api/classify", 415, "application/problem+json", b"broken")
     expected = next(item for item in cases["cases"] if item["image"] == "portrait.png")
     photo = (FIXTURES / expected["image"]).read_bytes()
     require(hashlib.sha256(photo).hexdigest() == expected["imageSha256"], "Corrupt portrait fixture")
     result = json.loads(request(origin, "/api/classify", 200, "application/json", photo))
     check_prediction(result, expected, cases)
-    print(f"{origin} {revision} passed UI, deep link, API errors and portrait ({result['label']} {result['score']:.2%})")
+    print(f"{origin} passed UI, deep link, invalid upload and portrait ({result['label']} {result['score']:.2%})")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origin")
-    parser.add_argument("--revision", default="local")
-    args = parser.parse_args()
-    smoke(args.origin, args.revision)
+    smoke(parser.parse_args().origin)

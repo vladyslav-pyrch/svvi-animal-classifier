@@ -18,7 +18,7 @@ Document public contracts, non-obvious invariants, units, invalid input, side ef
 ## C# and ASP.NET Core
 
 - Keep nullable analysis on. Use idiomatic `PascalCase` types and methods, `camelCase` locals and parameters, explicit dependency lifetimes and asynchronous I/O with cancellation. Use XML `<summary>`, `<param>`, `<returns>` and `<exception>` where they convey the contract.
-- Use vertical slices. Start with one feature-named file, for example `Features/ClassifyImage.cs`. If the slice grows, use one feature-named folder for its endpoint, request, validation, handler, response and rules. Keep `Program.cs` for composition and routing. No dependency on another feature's internals.
+- Keep the single classification endpoint inline in `Program.cs` using ASP.NET Core Minimal APIs. The host owns HTTP validation, response mapping, static files and the React fallback. Keep image decoding and inference together in `Features/ClassifyImage`. Other features must not depend on its internals.
 - Apply DDD to actual invariants such as a valid class index or bounded score. Keep HTTP, file access and runtime-specific tensor operations outside pure rules. Share a type only for a demonstrated shared concept. Avoid speculative layers or a mediator requirement.
 - Bound image and inference work. Validate decoded content, dimensions, size and format. Dispose owned streams, image buffers and runtime resources. Never log uploaded bytes, private filenames, secrets or stack traces to clients.
 

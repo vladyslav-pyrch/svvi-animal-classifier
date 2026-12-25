@@ -55,10 +55,11 @@ After `npm ci` in the frontend, run these from the repository root.
 
 ```powershell
 dotnet publish src/backend -c Release -o src/backend/bin/ui-test
-dotnet src/backend/bin/ui-test/Svvi.AnimalClassifier.Api.dll --urls http://127.0.0.1:5128
+Set-Location src/backend/bin/ui-test
+dotnet Svvi.AnimalClassifier.Api.dll --urls http://127.0.0.1:5128
 ```
 
-The publish target runs the Vite build. Output includes `wwwroot/index.html`, browser assets, local example photos and a separate `model/` directory. For isolated tests stop this server first or set `SVVI_UI_PORT=5128` so the [browser suite](../src/frontend/README.md) connects to it. See [Docker packaging](deployment.md) for a single-command build in an isolated environment.
+The publish target runs the Vite build. Start the server from the publish directory so ASP.NET Core finds `wwwroot/index.html`, browser assets and local example photos. The model stays in a separate `model/` directory. For isolated tests stop this server first or set `SVVI_UI_PORT=5128` so the [browser suite](../src/frontend/README.md) connects to it. See [Docker packaging](deployment.md) for a single-command build in an isolated environment.
 
 ## Cloud delivery prerequisites
 
@@ -70,7 +71,6 @@ The live deployment uses Linux AMD64, the existing root Dockerfile and an Azure 
 | `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` | Azure directory and subscription selected for Actions sign-in |
 | `AZURE_REGISTRY` | Registry resource name. The workflow adds `.azurecr.io` |
 | `AZURE_RESOURCE_GROUP` and `AZURE_LOCATION` | Dedicated group and Azure region code, shared with the environment |
-| `CONTAINER_APP_REVISION` | Set automatically by Azure. The server reports it in readiness responses |
 | `SVVI_APP_HOST` | Optional public FaunaLens hostname for browser verification. Use it without `SVVI_UI_PORT` |
 | `SVVI_SCREENSHOTS` | Optional absolute path for browser evidence. Save only public examples |
 

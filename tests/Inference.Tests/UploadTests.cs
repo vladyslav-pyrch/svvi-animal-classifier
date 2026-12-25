@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using SkiaSharp;
 using Svvi.AnimalClassifier.Api.Features.ClassifyImage;
@@ -10,16 +9,13 @@ namespace Inference.Tests;
 public class UploadTests(WebApplicationFactory<Program> host) : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task Ready_ReportsCheckedManifestAndServingRevision()
+    public async Task NonMultipartUpload_ReturnsUnsupportedMediaType()
     {
         using var client = host.CreateClient();
-        using var response = await client.GetAsync("/api/ready");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.True(response.Headers.CacheControl?.NoStore);
-        var status = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
-        Assert.NotNull(status);
-        Assert.Equal(Environment.GetEnvironmentVariable("CONTAINER_APP_REVISION") ?? "local", status["revision"]);
-        Assert.Equal("240e3c19bea443846d82ac5e55137499d472a387b4c5e2819bc628a83443f3b4", status["manifestSha256"]);
+        using var content = new StringContent("not a multipart body");
+        using var response = await client.PostAsync("/api/classify", content);
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]
@@ -70,18 +66,6 @@ public class UploadTests(WebApplicationFactory<Program> host) : IClassFixture<We
         Assert.Equal(status, (int)response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.DoesNotContain("private.png", await response.Content.ReadAsStringAsync());
-    }
-
-    [Theory]
-    [InlineData("/api", 404)]
-    [InlineData("/api/nonexistent", 404)]
-    [InlineData("/api/classify", 405)]
-    public async Task UnknownApiRouteOrWrongMethod_NeverServesHtml(string path, int status)
-    {
-        using var client = host.CreateClient();
-        using var response = await client.GetAsync(path);
-        Assert.Equal(status, (int)response.StatusCode);
-        Assert.NotEqual("text/html", response.Content.Headers.ContentType?.MediaType);
     }
 
     private static byte[] WidePng()

@@ -1,5 +1,6 @@
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.FileProviders;
+using Microsoft.ML.OnnxRuntime;
 using Svvi.AnimalClassifier.Api.Features.ClassifyImage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,39 +18,74 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 // Verify the bundle before accepting any requests.
 _ = app.Services.GetRequiredService<AnimalClassifier>();
+
+app.UseStaticFiles();
 app.UseRateLimiter();
-// The classifier was loaded and verified before the host started listening.
-app.MapGet("/api/ready", (HttpResponse response) =>
-{
-    response.Headers.CacheControl = "no-store";
-    return Results.Ok(new
-    {
-        revision = Environment.GetEnvironmentVariable("CONTAINER_APP_REVISION") ?? "local",
-        manifestSha256 = AnimalClassifier.ManifestHash
-    });
-});
-app.MapPost("/api/classify", ClassifyImage.HandleAsync).RequireRateLimiting("inference");
 
-// A local Vite build can be served directly. Publish includes the same files in wwwroot.
-var webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
-if (!Directory.Exists(webRoot) && app.Environment.IsDevelopment())
+app.MapPost("/api/classify", async (HttpRequest request, AnimalClassifier classifier, CancellationToken cancellation) =>
 {
-    webRoot = Path.GetFullPath("../frontend/dist", app.Environment.ContentRootPath);
-}
-var index = Path.Combine(webRoot, "index.html");
-if (File.Exists(index))
-{
-    var files = new PhysicalFileProvider(webRoot);
-    app.Lifetime.ApplicationStopped.Register(files.Dispose);
-    // Keep API routing (including 404 and 405) independent of static files and client navigation.
-    app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api")
-        && (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)), ui =>
+    // Bound the entire request before reading the form, allowing room for multipart framing.
+    const int MaxBodyBytes = ImageInput.MaxBytes + 64 * 1024;
+    if (request.ContentLength > MaxBodyBytes)
     {
-        ui.UseStaticFiles(new StaticFileOptions { FileProvider = files });
-        ui.Run(context => Path.HasExtension(context.Request.Path)
-            ? Results.NotFound().ExecuteAsync(context)
-            : Results.File(index, "text/html; charset=utf-8").ExecuteAsync(context));
-    });
-}
+        return Results.Problem(statusCode: 413, title: "Request too large.");
+    }
 
+    var limit = request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
+    if (limit is { IsReadOnly: false })
+    {
+        limit.MaxRequestBodySize = MaxBodyBytes;
+    }
+
+    if (!request.HasFormContentType || request.ContentType?.StartsWith("multipart/form-data",
+            StringComparison.OrdinalIgnoreCase) != true)
+    {
+        return Results.Problem(statusCode: 415, title: "Expected multipart/form-data.");
+    }
+
+    IFormCollection form;
+    try
+    {
+        form = await request.ReadFormAsync(cancellation);
+    }
+    catch (BadHttpRequestException error)
+    {
+        return Results.Problem(statusCode: error.StatusCode, title: "Invalid request body.");
+    }
+    catch (InvalidDataException)
+    {
+        return Results.Problem(statusCode: 400, title: "Invalid multipart data.");
+    }
+
+    if (form.Files.Count != 1 || form.Files[0].Name != "image" || form.Files[0].Length == 0)
+    {
+        return Results.Problem(statusCode: 400, title: "Supply one nonempty file named image.");
+    }
+
+    var file = form.Files[0];
+    if (file.Length > ImageInput.MaxBytes)
+    {
+        return Results.Problem(statusCode: 413, title: "Image exceeds 8 MiB.");
+    }
+
+    var bytes = new byte[file.Length];
+    await using var stream = file.OpenReadStream();
+    await stream.ReadExactlyAsync(bytes, cancellation);
+
+    try
+    {
+        var input = ImageInput.Read(bytes, cancellation);
+        return Results.Ok(classifier.Predict(input, cancellation));
+    }
+    catch (ImageRejected error)
+    {
+        return Results.Problem(statusCode: error.Status, title: error.Message);
+    }
+    catch (Exception error) when (error is OnnxRuntimeException or InvalidDataException)
+    {
+        return Results.Problem(statusCode: 500, title: "Inference failed.");
+    }
+}).RequireRateLimiting("inference");
+
+app.MapFallbackToFile("index.html");
 app.Run();
