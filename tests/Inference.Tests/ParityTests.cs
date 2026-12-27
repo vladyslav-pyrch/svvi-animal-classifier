@@ -59,11 +59,12 @@ public class ParityTests(WebApplicationFactory<Program> host, ITestOutputHelper 
             string path = Path.Combine(directory, reference.Image);
             byte[] raw = ReadChecked(path, reference.ImageSha256);
             byte[] saved = ReadChecked(Path.ChangeExtension(path, ".f32"), reference.TensorSha256);
-            Assert.Equal(64 * 64 * 3 * sizeof(float), saved.Length);
+            Assert.Equal(160 * 160 * 3 * sizeof(float), saved.Length);
             var expected = MemoryMarshal.Cast<byte, float>(saved).ToArray();
             tensorErrors.Compare(reference, classifier.Predict(expected));
 
             var decoded = ImageInput.Read(raw);
+            Assert.Equal(expected.Length, decoded.Length);
             double difference = 0;
             for (int i = 0; i < expected.Length; i++)
             {

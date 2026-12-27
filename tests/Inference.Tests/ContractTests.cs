@@ -9,8 +9,8 @@ public class ContractTests
 
     [Theory]
     [InlineData("manifest.json", "cane", "gatto")]
-    [InlineData("manifest.json", "flip-v1", "flip-v2")]
-    [InlineData("manifest.json", "64", "32")]
+    [InlineData("manifest.json", "deep160-v1", "flip-v1")]
+    [InlineData("manifest.json", "160,", "64,")]
     [InlineData("manifest.json", "RGB", "BGR")]
     [InlineData("model.onnx", "", "")]
     public void Loading_RejectsEditedBundleBeforeInference(string file, string before, string after)
@@ -47,8 +47,9 @@ public class ContractTests
     public void Predict_RejectsWrongShapeNonfinitePixelsAndDoubleRange()
     {
         using var classifier = new AnimalClassifier(Bundle);
-        Assert.Throws<ArgumentException>(() => classifier.Predict(new float[64 * 64]));
-        var pixels = new float[64 * 64 * 3];
+        Assert.Throws<ArgumentException>(() => classifier.Predict(new float[160 * 160]));
+        Assert.Throws<ArgumentException>(() => classifier.Predict(new float[64 * 64 * 3]));
+        var pixels = new float[160 * 160 * 3];
         foreach (float invalid in new[] { float.NaN, float.PositiveInfinity, -0.01f, 255f })
         {
             pixels[^1] = invalid;
@@ -62,7 +63,7 @@ public class ContractTests
         using var classifier = new AnimalClassifier(Bundle);
         var cancelled = new CancellationToken(canceled: true);
         Assert.Throws<OperationCanceledException>(() => ImageInput.Read([], cancelled));
-        var input = new float[64 * 64 * 3];
+        var input = new float[160 * 160 * 3];
         Assert.Throws<OperationCanceledException>(() => classifier.Predict(input, cancelled));
         Assert.Equal(10, classifier.Predict(input).Scores.Length);
     }

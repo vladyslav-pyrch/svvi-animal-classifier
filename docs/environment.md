@@ -33,11 +33,11 @@ The [HTTP launch profile](../src/backend/Properties/launchSettings.json) serves 
 From a second PowerShell 7 terminal at the repository root, send a synthetic portrait through the [classification endpoint](architecture.md).
 
 ```powershell
-$form = @{ image = Get-Item tests/fixtures/flip-v1/portrait.png }
+$form = @{ image = Get-Item tests/fixtures/deep160-v1/portrait.png }
 Invoke-RestMethod -Method Post -Uri http://localhost:5296/api/classify -Form $form
 ```
 
-Expect key `farfalla`, index 3 and a score near 0.945713. Substitute a JPEG or PNG to try another image. The [parity guide](../src/model/docs/export.md) explains the portable .NET tests, full private test set and optional loopback checks. The `SVVI_PARITY_DATA` directory and `SVVI_PARITY_PORT` are test-only overrides. Both default to unset.
+Expect key `farfalla`, index 3 and a score near 0.997485. Substitute a JPEG or PNG to try another image. The [parity guide](../src/model/docs/export.md) explains the portable .NET tests, full private test set and optional loopback checks. The `SVVI_PARITY_DATA` directory and `SVVI_PARITY_PORT` are test-only overrides. Both default to unset.
 
 ## Edit the UI with live reload
 

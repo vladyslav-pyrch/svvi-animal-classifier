@@ -5,6 +5,8 @@ type: experiments
 
 By **Vladyslav Pyrch**
 
+This page covers the first four models in Assignment 2. The [resolution study](resolution.md) compares a new matched control with 128 × 128 and 160 × 160 models on this split. That series selected `deep160` for the current [application bundle](export.md).
+
 ## Plan fixed before training
 
 The [baseline](baseline.md) has three convolutional blocks with 24, 48 and 96 channels. Its 128-unit dense layer accounts for 442,496 of 496,946 parameters. Training accuracy rose while validation accuracy fluctuated. These observations motivate three separate tests. Each starts from random initialization with one change relative to the baseline. The changes do not accumulate.
@@ -120,4 +122,4 @@ These runs used a working tree based on `926aa12`. Each `training.json` records 
 
 The local `src/model/runs/` folder contains `selection.json`, `comparison/` and one directory per network with its model pair, training record and evaluation. The engineering figures and small tables above are copies of that evidence. The Slovak report is `src/model/submission/output/hand-in/Zadanie-2-CNN.pdf`. The [rubric](../submission/rubric.md) records remaining hand-in checks.
 
-The original 11,560-image comparison in the baseline record is excluded from selection. All four networks here use the requested proportional split and its unequal training counts. The selected `flip` checkpoint passed [ONNX Runtime parity in C#](export.md) on the same 2,618 held-out photographs.
+The original 11,560-image comparison in the baseline record is excluded from selection. All four networks here use the requested proportional split and its unequal training counts. The original `flip` checkpoint passed parity in the earlier release. The [current ONNX checks](export.md) cover `deep160` on the same 2,618 held-out photographs.

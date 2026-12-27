@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { resolve } from 'node:path'
 
-const portrait = resolve('../../tests/fixtures/flip-v1/portrait.png')
+const portrait = resolve('../../tests/fixtures/deep160-v1/portrait.png')
 
 async function capture(page: Page, name: string) {
   if (process.env.SVVI_SCREENSHOTS) {
@@ -34,9 +34,9 @@ test('keyboard upload displays the API winner and all ten scores after a client 
   expect(response.status()).toBe(200)
   const prediction = await response.json()
   expect(prediction.label).toBe('butterfly')
-  expect(prediction.score).toBeCloseTo(0.945713, 4)
+  expect(prediction.score).toBeCloseTo(0.997485, 4)
   await expect(page.getByRole('heading', { name: /butterfly/i })).toBeVisible()
-  await expect(page.getByText('94.57%', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('99.75%', { exact: true }).first()).toBeVisible()
   await page.getByRole('button', { name: 'View all 10 scores' }).click()
   await expect(page.getByRole('listitem')).toHaveCount(10)
   await page.getByRole('button', { name: 'Start over' }).click()
@@ -94,7 +94,7 @@ test('all example photos use their real API response and the help dialog works a
   await page.goto('/')
   await page.setViewportSize({ width: 320, height: 720 })
   await page.getByRole('button', { name: 'How it works' }).click()
-  await expect(page.getByRole('dialog')).toContainText('68.91%')
+  await expect(page.getByRole('dialog')).toContainText('74.94%')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: 'Photo credits' }).click()

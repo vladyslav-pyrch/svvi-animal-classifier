@@ -1,0 +1,78 @@
+{
+  "run_id": "flip128",
+  "variant": "flip128",
+  "started_utc": "2026-12-26T18:29:34.014830+00:00",
+  "fit_seconds": 452.210235997,
+  "epochs": 15,
+  "best_epoch": 15,
+  "batch_size": 64,
+  "seed": 42,
+  "parameters": 2463026,
+  "input": {
+    "height": 128,
+    "width": 128,
+    "channels": "RGB",
+    "interpolation": "bilinear",
+    "scale": "float32 / 255"
+  },
+  "manifest_sha256": "e9224d81211e4414fe6516d7b3be8e90ee65a4e968300eb67d0d612cdc833e01",
+  "counts": {
+    "train": 20943,
+    "validation": 2618,
+    "test": 2618
+  },
+  "class_indices": {
+    "cane": 0,
+    "cavallo": 1,
+    "elefante": 2,
+    "farfalla": 3,
+    "gallina": 4,
+    "gatto": 5,
+    "mucca": 6,
+    "pecora": 7,
+    "ragno": 8,
+    "scoiattolo": 9
+  },
+  "labels": {
+    "cane": "dog",
+    "cavallo": "horse",
+    "elefante": "elephant",
+    "farfalla": "butterfly",
+    "gallina": "chicken",
+    "gatto": "cat",
+    "mucca": "cow",
+    "pecora": "sheep",
+    "ragno": "spider",
+    "scoiattolo": "squirrel"
+  },
+  "python": "3.13.5",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "devices": [
+    "/physical_device:CPU:0",
+    "/physical_device:GPU:0"
+  ],
+  "versions": {
+    "tensorflow": "2.22.1",
+    "keras": "3.16.0",
+    "numpy": "2.5.5",
+    "pillow": "13.0.0",
+    "h5py": "3.14.0",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "matplotlib": "3.11.2"
+  },
+  "sources": {
+    "train.py": "d983539d1652bddd45606d2666ce016983a16149f752c20d515c6c7c476730e4",
+    "cnn.py": "0a87cb4604d9aefe870e10cac84cb62e7c879b682b58a5f1e4b1733741ed6b32",
+    "prepare.py": "2e22546c80be15a663ff9c194b3c00009c03afe01d37e8b06838e40dead7942c"
+  },
+  "artifacts": {
+    "flip128.json": "482d7d2ba5a97c1a8f54ec7ef57816bcc0c89bf64d2ffd4d7c63ddfb0fb2997e",
+    "flip128.hdf5": "6077f185add93c86a51f8353eebcc03510ce7be1e99f69b886a4305ac681c5ca",
+    "before_reload.npy": "4df1bbd8f1b02e884c88c42f4612fcca5c22f55a5186e36d59d612062d2d7549",
+    "history.csv": "879b489e75b8f22a83e3855a61d4a77d4964a9189c25e4895d2f9674d7ed809e"
+  },
+  "gpu_names": [
+    "NVIDIA GeForce RTX 3050 Laptop GPU"
+  ]
+}

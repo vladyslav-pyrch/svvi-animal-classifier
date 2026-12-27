@@ -1,4 +1,4 @@
-"""Freeze a validation-only choice, then reconcile four ordered Animals-10 test runs."""
+"""Freeze a validation-only choice, then reconcile ordered Animals-10 test runs."""
 
 import argparse
 import csv
@@ -13,7 +13,9 @@ import figures
 import numpy as np
 import prepare
 
-# Every difference outside the declared network variant would confound this comparison.
+STUDIES = {"assignment": cnn.VARIANTS, "resolution": tuple(cnn.RESOLUTIONS)}
+
+# The resolution study varies only width and height in the preprocessing contract.
 CONTROL_FIELDS = (
     "manifest_sha256",
     "counts",
@@ -38,10 +40,10 @@ def read_rows(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(stream))
 
 
-def choose(candidates: dict[str, dict]) -> str:
+def choose(candidates: dict[str, dict], study: str = "assignment") -> str:
     """Prefer highest validation accuracy, then fewer parameters, then fixed variant order."""
     return min(
-        cnn.VARIANTS,
+        STUDIES[study],
         key=lambda name: (
             -candidates[name]["validation_accuracy"],
             candidates[name]["parameters"],
@@ -49,26 +51,45 @@ def choose(candidates: dict[str, dict]) -> str:
     )
 
 
-def selection(runs: Path) -> dict:
+def resolution_controls(meta: dict, config: dict, name: str) -> dict:
+    """Check declared and serialized geometry before allowing different input sizes."""
+    height, width = cnn.input_size(name)
+    settings = meta["input"].copy()
+    layers = config["layers"]
+    if (
+        settings.pop("height") != height
+        or settings.pop("width") != width
+        or layers[0]["config"]["batch_shape"] != [None, height, width, 3]
+    ):
+        raise ValueError(f"{name}: wrong input size")
+    return settings
+
+
+def selection(runs: Path, study: str = "assignment") -> dict:
     """Read training evidence only. Reject incompatible controls or a stale checkpoint."""
     controls = None
     candidates = {}
-    for name in cnn.VARIANTS:
+    for name in STUDIES[study]:
         run = runs / name
         meta = read_json(run / "training.json")
         # The original baseline predates the variant field.
         if meta["run_id"] != name or meta.get("variant", "baseline") != name:
             raise ValueError(f"{name}: incorrect run or variant")
         values = {key: meta[key] for key in CONTROL_FIELDS}
+        config = read_json(run / f"{name}.json")["config"]
+        if study == "resolution":
+            values["input"] = resolution_controls(meta, config, name)
+            for key in ("platform", "gpu_names", "sources"):
+                values[key] = meta[key]
         if controls is None:
             controls = values
-        for key in CONTROL_FIELDS:
+        for key in controls:
             if values[key] != controls[key]:
                 raise ValueError(f"{name}: different {key}")
         for file in ("history.csv", "before_reload.npy", f"{name}.json", f"{name}.hdf5"):
             if prepare.file_hash(run / file) != meta["artifacts"][file]:
                 raise ValueError(f"{name}: changed {file}")
-        if read_json(run / f"{name}.json")["config"]["name"] != f"animals10_{name}":
+        if config["name"] != f"animals10_{name}":
             raise ValueError(f"{name}: saved architecture does not match the variant")
         history = read_rows(run / "history.csv")
         if not history or [int(r["epoch"]) for r in history] != list(range(meta["epochs"])):
@@ -89,12 +110,14 @@ def selection(runs: Path) -> dict:
             "weights_sha256": meta["artifacts"][f"{name}.hdf5"],
             "training_sha256": prepare.file_hash(run / "training.json"),
         }
-    return {"selected": choose(candidates), "controls": controls, "candidates": candidates}
+        if study == "resolution":
+            candidates[name]["input_side"] = cnn.RESOLUTIONS[name]
+    return {"selected": choose(candidates, study), "controls": controls, "candidates": candidates}
 
 
-def freeze(runs: Path) -> dict:
+def freeze(runs: Path, study: str = "assignment") -> dict:
     """Record the validation decision once, before running the new test evaluations."""
-    decision = selection(runs)
+    decision = selection(runs, study)
     with (runs / "selection.json").open("x", encoding="utf-8") as file:
         json.dump(decision, file, indent=2, allow_nan=False)
         file.write("\n")
@@ -138,13 +161,14 @@ def checked_predictions(run: Path, expected: list[dict], decision: dict) -> tupl
     return saved, winners == truth
 
 
-def report(data: Path, runs: Path) -> list[dict]:
-    """Compare every prediction with the baseline on the same held-out image."""
+def report(data: Path, runs: Path, study: str = "assignment") -> list[dict]:
+    """Compare every prediction with the study control on the same held-out image."""
+    names = STUDIES[study]
     destination = runs / "comparison"
     if destination.exists():
         raise FileExistsError(f"Comparison already exists: {destination}")
     decision = read_json(runs / "selection.json")
-    if decision != selection(runs):
+    if decision != selection(runs, study):
         raise ValueError("Training evidence or selection has changed since the decision")
     controls = decision["controls"]
     if prepare.verify(data)["manifest_sha256"] != controls["manifest_sha256"]:
@@ -152,9 +176,9 @@ def report(data: Path, runs: Path) -> list[dict]:
     expected = [r for r in read_rows(data / "manifest.csv") if r["split"] == "test"]
     rows = []
     recall = {key: {} for key in cnn.KEYS}
-    for name in cnn.VARIANTS:
+    for name in names:
         saved, correct = checked_predictions(runs / name, expected, decision)
-        if name == "baseline":
+        if name == names[0]:
             baseline = correct
         row = {
             "variant": name,
@@ -179,9 +203,9 @@ def report(data: Path, runs: Path) -> list[dict]:
             table.writerows(rows)
         with (stage / "recall.csv").open("w", encoding="utf-8", newline="") as file:
             writer = csv.writer(file, lineterminator="\n")
-            writer.writerow(["class", *cnn.VARIANTS])
+            writer.writerow(["class", *names])
             for key, values in recall.items():
-                writer.writerow([key, *[values[name] for name in cnn.VARIANTS]])
+                writer.writerow([key, *[values[name] for name in names]])
         figures.compare_recall(recall, stage / "recall.png")
         stage.rename(destination)
     return rows
@@ -190,15 +214,17 @@ def report(data: Path, runs: Path) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("step", choices=("select", "report"))
-    parser.add_argument("--runs", type=Path, default=cnn.RUNS)
+    parser.add_argument("--study", choices=STUDIES, default="assignment")
+    parser.add_argument("--runs", type=Path)
     parser.add_argument("--data", type=Path, default=prepare.DEFAULT_OUTPUT)
     args = parser.parse_args()
     try:
+        runs = args.runs or (cnn.RUNS if args.study == "assignment" else cnn.RUNS / args.study)
         if args.step == "select":
-            decision = freeze(args.runs)
+            decision = freeze(runs, args.study)
             print("Selected by validation:", decision["selected"])
         else:
-            for row in report(args.data, args.runs):
+            for row in report(args.data, runs, args.study):
                 print(
                     f"{row['variant']:9}  test {row['accuracy']:.2%}  "
                     f"macro F1 {row['macro_f1']:.4f}  fit {row['fit_seconds']:.2f} s"

@@ -11,5 +11,5 @@
 !src/backend/*.csproj
 !src/backend/appsettings.json
 !src/backend/Features/**/*.cs
-!src/model/bundles/flip-v1/model.onnx
-!src/model/bundles/flip-v1/manifest.json
+!src/model/bundles/deep160-v1/model.onnx
+!src/model/bundles/deep160-v1/manifest.json

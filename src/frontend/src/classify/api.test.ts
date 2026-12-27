@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fileIssue, parsePrediction } from './api'
 import animals from './animals.json'
-import manifest from '../../../model/bundles/flip-v1/manifest.json'
+import manifest from '../../../model/bundles/deep160-v1/manifest.json'
 
 const valid = { index: 1, key: 'cavallo', label: 'horse', score: 0.75, scores: [0.25, 0.75, 0, 0, 0, 0, 0, 0, 0, 0] }
 

@@ -26,10 +26,10 @@ internal sealed record Prediction(int Index, string Key, string Label, float Sco
 /// <summary>One checked CPU session per host. The manifest pin is independent of the model files.</summary>
 internal sealed class AnimalClassifier : IDisposable
 {
-    internal const string ManifestHash = "240e3c19bea443846d82ac5e55137499d472a387b4c5e2819bc628a83443f3b4";
+    internal const string ManifestHash = "d6fdfcb2639967d2ee7c6c3e7d3afe2be4267da72edd520959b579d5e22fd45f";
     private readonly InferenceSession session;
     private readonly Animal[] classes;
-    private static readonly long[] InputShape = [1, 64, 64, 3];
+    private static readonly long[] InputShape = [1, ImageInput.Size, ImageInput.Size, 3];
     private static readonly string[] InputNames = ["image"];
     private static readonly string[] OutputNames = ["probabilities"];
 
@@ -44,7 +44,7 @@ internal sealed class AnimalClassifier : IDisposable
         using var document = JsonDocument.Parse(manifest);
         var root = document.RootElement;
         classes = root.GetProperty("classes").Deserialize<Animal[]>(JsonSerializerOptions.Web)!;
-        if (root.GetProperty("schema").GetInt32() != 1 || root.GetProperty("version").GetString() != "flip-v1"
+        if (root.GetProperty("schema").GetInt32() != 1 || root.GetProperty("version").GetString() != "deep160-v1"
             || classes.Length != 10 || classes.Where((animal, i) => animal.Index != i).Any())
         {
             throw new InvalidDataException("Incompatible classifier contract.");
@@ -58,7 +58,7 @@ internal sealed class AnimalClassifier : IDisposable
 
         using var options = new Microsoft.ML.OnnxRuntime.SessionOptions { IntraOpNumThreads = 1, InterOpNumThreads = 1 };
         session = new InferenceSession(bytes, options);
-        if (!Matches(session.InputMetadata, InputNames[0], [1, 64, 64, 3])
+        if (!Matches(session.InputMetadata, InputNames[0], [1, ImageInput.Size, ImageInput.Size, 3])
             || !Matches(session.OutputMetadata, OutputNames[0], [1, 10]))
         {
             session.Dispose();
@@ -76,9 +76,9 @@ internal sealed class AnimalClassifier : IDisposable
     internal Prediction Predict(float[] pixels, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
-        if (pixels.Length != 64 * 64 * 3 || pixels.Any(x => !float.IsFinite(x) || x < 0 || x > 1))
+        if (pixels.Length != ImageInput.Size * ImageInput.Size * 3 || pixels.Any(x => !float.IsFinite(x) || x < 0 || x > 1))
         {
-            throw new ArgumentException("Expected a 64 by 64 normalized RGB image.", nameof(pixels));
+            throw new ArgumentException($"Expected a {ImageInput.Size} by {ImageInput.Size} normalized RGB image.", nameof(pixels));
         }
         using var input = OrtValue.CreateTensorValueFromMemory(pixels, InputShape);
         using var options = new RunOptions();

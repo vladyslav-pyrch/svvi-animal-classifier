@@ -7,9 +7,15 @@ By **Vladyslav Pyrch**
 
 The [root Dockerfile](../Dockerfile) packages the React client, ASP.NET Core API and approved [ONNX bundle](../src/model/docs/export.md) into one local Linux image. The [workflow](../.github/workflows/ci.yml) tests the combined image and uses Azure Container Registry (ACR) to deliver it to Azure Container Apps. The app pulls by digest. No training data or persistent upload storage is required.
 
+## Current local build
+
+The local Linux AMD64 build uses `deep160-v1`. Its [manifest](../src/model/bundles/deep160-v1/manifest.json) identifies the graph and 160 × 160 input. The Docker context permits only this model pair. On 27 December 2026 the container ran as UID 1654, passed all five Chromium scenarios and returned butterfly at 99.75% for the [current synthetic portrait](../tests/fixtures/deep160-v1/portrait.png). Comparison with Keras covered every test image and all ten scores. The [parity guide](../src/model/docs/export.md) records the measurements.
+
+The exam screenshots and Azure evidence for `2bb5b1f` describe the older `flip-v1` deployment. This change has been verified locally. Release it through the tested-image workflow and record the serving revision and digest before attributing the new accuracy to Azure. For a rollback, run the smoke test and browser suite from the revision corresponding to the restored image. Each version has its own synthetic input and reference scores.
+
 ## First verified Azure release
 
-On 25 December 2026 at 19:32 UTC the [public application](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) and [direct revision](https://ca-faunalens--r9e534ba3d295.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) both returned the approved manifest and classified the synthetic portrait as butterfly at 94.57%. The initial release used a manual push from the tested working tree based on `c44b0c9`. It had no previous revision.
+On 25 December 2026 at 19:32 UTC the [public application](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) and [direct revision](https://ca-faunalens--r9e534ba3d295.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) both served the original `flip-v1` application and classified its synthetic portrait as butterfly at 94.57%. The initial release used a manual push from the tested working tree based on `c44b0c9`. It had no previous revision.
 
 | Azure observation | Value |
 |---|---|

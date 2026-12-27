@@ -41,7 +41,7 @@ export default function App() {
             <p>Review your preview, then select Classify photo to send it to the server. Example photos run immediately. The app does not keep your uploads after the request.</p>
             <h3>Read the scores</h3>
             <p>The neural network scores the ten animals shown in the gallery. It always picks one, even if your photo shows something else. A high score can still be wrong.</p>
-            <p>The Animals-10 model identified 68.91% of 2,618 test images correctly. This measures overall accuracy across the test set.</p>
+            <p>The model correctly classified 1,962 of 2,618 Animals-10 test photos (74.94%). This measures accuracy across the whole test set.</p>
           </InfoDialog>
         </div>
       </header>

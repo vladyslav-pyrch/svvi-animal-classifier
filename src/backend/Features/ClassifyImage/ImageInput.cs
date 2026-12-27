@@ -11,7 +11,8 @@ internal sealed class ImageRejected(int status, string message) : Exception(mess
 internal static class ImageInput
 {
     internal const int MaxBytes = 8 * 1024 * 1024;
-    private const int Size = 64;
+    /// <summary>Side length of the fixed square RGB input for deep160-v1.</summary>
+    internal const int Size = 160;
     private const int Precision = 22;
     private const int Unit = 1 << Precision;
 

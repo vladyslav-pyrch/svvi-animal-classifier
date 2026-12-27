@@ -19,21 +19,36 @@ import prepare
 
 
 class ExportTests(unittest.TestCase):
-    def test_only_the_frozen_flip_checkpoint_can_be_exported(self):
+    def test_only_the_frozen_deep160_checkpoint_can_be_exported(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)
-            with self.assertRaisesRegex(ValueError, "selected flip"):
-                export.selected_model(path / "compact")
-            run = path / "flip"
+            with self.assertRaisesRegex(ValueError, "selected deep160"):
+                export.selected_model(path / "flip")
+            run = path / "deep160"
             run.mkdir()
             (run / "training.json").write_text("{}", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Training record"):
                 export.selected_model(run)
             selection = compare.read_json(export.SELECTION)
-            selection["selected"] = "gap"
+            selection["selected"] = "flip64"
             decision = path / "selection.json"
             decision.write_text(json.dumps(selection), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "selected flip"):
+            with self.assertRaisesRegex(ValueError, "selected deep160"):
+                export.selected_model(run, decision)
+
+    def test_export_rejects_an_edited_input_contract_even_with_the_original_training_record(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            run = path / "deep160"
+            run.mkdir()
+            evidence = export.SELECTION.parent / "deep160-training.json"
+            # The frozen training record was written on Linux.
+            (run / "training.json").write_bytes(evidence.read_text(encoding="utf-8").encode())
+            selection = compare.read_json(export.SELECTION)
+            decision = path / "selection.json"
+            selection["candidates"]["deep160"]["input_side"] = 64
+            decision.write_text(json.dumps(selection), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "input contract"):
                 export.selected_model(run, decision)
 
     def test_rebuild_cannot_replace_the_approved_bundle_or_fixtures(self):
@@ -46,9 +61,9 @@ class ExportTests(unittest.TestCase):
 
     def test_export_of_new_network_is_inference_only_on_asymmetric_pixels(self):
         cnn.keras.utils.set_random_seed(42)
-        model = cnn.build_model("flip")
+        model = cnn.build_model("deep160")
         graph = export.inference_graph(model)
-        x = np.linspace(0, 1, num=64 * 64 * 3, dtype="float32").reshape(1, 64, 64, 3)
+        x = np.linspace(0, 1, num=160 * 160 * 3, dtype="float32").reshape(1, 160, 160, 3)
         interpreter = ReferenceEvaluator(graph)
         for pixels in (x, x[:, :, ::-1].copy()):
             reference = model(pixels, training=False).numpy()
@@ -60,7 +75,10 @@ class ExportTests(unittest.TestCase):
         manifest = compare.read_json(bundle / "manifest.json")
         decision = compare.read_json(export.SELECTION)
         winner = decision["candidates"][decision["selected"]]
-        self.assertEqual((manifest["schema"], manifest["version"]), (1, "flip-v1"))
+        self.assertEqual((manifest["schema"], manifest["version"]), (1, "deep160-v1"))
+        self.assertEqual(manifest["run"], "deep160")
+        self.assertEqual(manifest["input"]["shape"], [1, 160, 160, 3])
+        self.assertEqual(manifest["output"]["shape"], [1, 10])
         self.assertEqual(manifest["run"], decision["selected"])
         self.assertEqual(manifest["epoch"], winner["epoch"])
         self.assertEqual(manifest["weightsSha256"], winner["weights_sha256"])
@@ -75,6 +93,7 @@ class ExportTests(unittest.TestCase):
         onnx.checker.check_model(graph, full_check=True)
         self.assertEqual(graph.opset_import[0].version, manifest["converter"]["opset"])
         self.assertEqual(graph.graph.node[-1].op_type, "Softmax")
+        self.assertEqual(sum(node.op_type == "Conv" for node in graph.graph.node), 4)
         for field, ports, layout in (
             ("input", graph.graph.input, "NHWC"),
             ("output", graph.graph.output, "NC"),
@@ -99,8 +118,8 @@ class ExportTests(unittest.TestCase):
             tensor = image.with_suffix(".f32")
             self.assertEqual(case["imageSha256"], prepare.file_hash(image))
             self.assertEqual(case["tensorSha256"], prepare.file_hash(tensor))
-            x = np.fromfile(tensor, dtype="<f4").reshape(1, 64, 64, 3)
-            np.testing.assert_array_equal(x, cnn.read_image(image))
+            x = np.fromfile(tensor, dtype="<f4").reshape(1, 160, 160, 3)
+            np.testing.assert_array_equal(x, cnn.read_image(image, (160, 160)))
             tensors[image.stem] = x
             scores = case["scores"]
             self.assertEqual(len(scores), 10)

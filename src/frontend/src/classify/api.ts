@@ -1,6 +1,6 @@
 import animals from './animals.json'
 
-/** One verified reply in the flip-v1 output order, with a softmax score for every class. */
+/** One verified reply in the deep160-v1 output order, with a softmax score for every class. */
 export type Prediction = {
   index: number
   key: string

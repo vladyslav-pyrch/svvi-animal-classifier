@@ -1,6 +1,7 @@
 """Offline release gates. Live checks run separately against the packaged application."""
 
 import copy
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -20,6 +21,18 @@ class SmokeTests(unittest.TestCase):
         self.cases = json.loads((FIXTURES / "cases.json").read_text(encoding="utf-8"))
         self.portrait = next(c for c in self.cases["cases"] if c["image"] == "portrait.png")
         self.reply = dict(self.portrait, score=self.portrait["scores"][self.portrait["index"]])
+
+    def test_docker_context_and_smoke_fixture_select_only_the_reviewed_bundle(self):
+        bundle = f"src/model/bundles/{FIXTURES.name}"
+        manifest = ROOT / bundle / "manifest.json"
+        self.assertEqual(self.cases["manifestSha256"], hashlib.sha256(manifest.read_bytes()).hexdigest())
+        allowed = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(
+            {line for line in allowed if line.startswith("!src/model/")},
+            {f"!{bundle}/manifest.json", f"!{bundle}/model.onnx"},
+        )
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn(f"COPY {bundle}/ ../model/bundles/{FIXTURES.name}/", dockerfile)
 
     def test_portrait_requires_the_right_winner_and_all_ten_keras_scores(self):
         check_prediction(self.reply, self.portrait, self.cases)

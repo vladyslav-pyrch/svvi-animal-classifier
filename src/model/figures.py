@@ -120,7 +120,8 @@ def network(model, path: Path) -> None:
     ax = fig.add_axes((0, 0, 1, 1))
     ax.axis("off")
     groups = []
-    for i in range(1, 4):
+    blocks = sum(layer.name.startswith("conv") for layer in model.layers)
+    for i in range(1, blocks + 1):
         conv = model.get_layer(f"conv{i}")
         layers = [model.get_layer(f"{prefix}{i}") for prefix in ("conv", "bn", "relu", "pool")]
         groups.append(
@@ -155,7 +156,7 @@ def network(model, path: Path) -> None:
     for x, label in ((0.04, "VRSTVY"), (0.25, "OPERÁCIE"), (0.65, "VÝSTUP"), (0.85, "PARAMETRE")):
         ax.text(x, 0.94, label, fontsize=10, color=TEAL, weight="bold")
     for i, (name, detail, layers) in enumerate(groups):
-        y = 0.84 - 0.15 * i
+        y = 0.84 - 0.6 * i / (len(groups) - 1)
         ax.add_patch(
             FancyBboxPatch(
                 (0.025, y - 0.052),
@@ -163,7 +164,7 @@ def network(model, path: Path) -> None:
                 0.104,
                 boxstyle="round,pad=0.006",
                 linewidth=0,
-                facecolor="#e6f4f1" if i < 3 else "#eaf0f6",
+                facecolor="#e6f4f1" if i < blocks else "#eaf0f6",
             )
         )
         shape = " × ".join(str(n) for n in layers[-1].output.shape[1:])
@@ -186,7 +187,8 @@ def network(model, path: Path) -> None:
     ax.text(
         0.04,
         0.11,
-        "Vstup: 64 × 64 × 3 (RGB)     •     BN = dávková normalizácia     •     MaxPool = maximum z okna 2 × 2",
+        f"Vstup: {model.input_shape[1]} × {model.input_shape[2]} × 3 (RGB)"
+        "     •     BN = dávková normalizácia     •     MaxPool = maximum z okna 2 × 2",
         color=INK,
     )
     description = (

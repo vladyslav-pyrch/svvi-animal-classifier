@@ -1,4 +1,4 @@
-"""Export the frozen Animals-10 flip checkpoint for single-image CPU inference."""
+"""Export the frozen Animals-10 deep160 checkpoint for single-image CPU inference."""
 
 import argparse
 import json
@@ -14,11 +14,14 @@ import tensorflow as tf
 import tf2onnx
 
 ROOT = Path(__file__).resolve().parent
-SELECTION = ROOT / "docs/experiments/selection.json"
-VERSION = "flip-v1"
+SELECTION = ROOT / "docs/resolution/selection.json"
+VARIANT = "deep160"
+RUN = cnn.RUNS / "resolution" / VARIANT
+VERSION = "deep160-v1"
 BUNDLE = ROOT / "bundles" / VERSION
 OPSET = 17
-INPUT_SHAPE = [1, *cnn.SIZE, 3]
+SIZE = cnn.input_size(VARIANT)
+INPUT_SHAPE = [1, *SIZE, 3]
 OUTPUT_SHAPE = [1, len(cnn.KEYS)]
 
 
@@ -26,25 +29,33 @@ def selected_model(run: Path, selection: Path = SELECTION) -> tuple[tf.keras.Mod
     """Bind the architecture and trained weights to the reviewed validation decision."""
     decision = compare.read_json(selection)
     candidates = decision["candidates"]
-    if decision["selected"] != "flip" or compare.choose(candidates) != "flip" or run.name != "flip":
-        raise ValueError("This export requires the selected flip run")
-    winner = candidates["flip"]
+    if (
+        decision["selected"] != VARIANT
+        or run.name != VARIANT
+        or compare.choose(candidates, "resolution") != VARIANT
+    ):
+        raise ValueError(f"This export requires the selected {VARIANT} run")
+    winner = candidates[VARIANT]
     if prepare.file_hash(run / "training.json") != winner["training_sha256"]:
         raise ValueError("Training record differs from the frozen selection")
     meta = compare.read_json(run / "training.json")
+    # The study shares RGB settings across sizes. Restore the winner's fixed dimensions.
+    controls = decision["controls"].copy()
+    controls["input"] = {**controls["input"], "height": SIZE[0], "width": SIZE[1]}
     if (
-        meta["variant"] != "flip"
-        or meta["run_id"] != "flip"
-        or meta["artifacts"]["flip.hdf5"] != winner["weights_sha256"]
+        meta["variant"] != VARIANT
+        or meta["run_id"] != VARIANT
+        or winner["input_side"] != SIZE[0]
+        or meta["artifacts"][f"{VARIANT}.hdf5"] != winner["weights_sha256"]
         or meta["best_epoch"] != winner["epoch"]
         or meta["parameters"] != winner["parameters"]
         or meta["class_indices"] != prepare.INDICES
         or meta["labels"] != prepare.LABELS
-        or any(meta[k] != v for k, v in decision["controls"].items())
+        or any(meta[k] != v for k, v in controls.items())
     ):
         raise ValueError("Wrong checkpoint, input contract or class order")
     model = cnn.restore(run, meta)
-    if model.count_params() != meta["parameters"] or model.name != "animals10_flip":
+    if model.count_params() != meta["parameters"] or model.name != f"animals10_{VARIANT}":
         raise ValueError("Unexpected network")
     return model, meta
 
@@ -99,7 +110,7 @@ def export(run: Path, destination: Path) -> None:
             "run": meta["run_id"],
             "epoch": meta["best_epoch"],
             "splitSha256": meta["manifest_sha256"],
-            "weightsSha256": meta["artifacts"]["flip.hdf5"],
+            "weightsSha256": meta["artifacts"][f"{VARIANT}.hdf5"],
             "modelSha256": prepare.file_hash(target),
             "converter": {
                 "tf2onnx": tf2onnx.__version__,
@@ -146,7 +157,7 @@ def export(run: Path, destination: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", type=Path, default=cnn.RUNS / "flip")
+    parser.add_argument("--run", type=Path, default=RUN)
     parser.add_argument("--output", type=Path, help="New directory, defaults to RUN/export-check")
     args = parser.parse_args()
     try:

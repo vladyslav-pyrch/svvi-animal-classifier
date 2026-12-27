@@ -1,0 +1,26 @@
+{
+  "manifest_sha256": "e9224d81211e4414fe6516d7b3be8e90ee65a4e968300eb67d0d612cdc833e01",
+  "selection_sha256": "d74204b222fc5cd6831813ac1a95735fecc9ad94b06042795ff36592b5f571ee",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "tensorflow": "2.22.1",
+  "device": "CPU",
+  "batch_size": 1,
+  "results": {
+    "flip64": {
+      "calls": 200,
+      "median_ms": 1.2685,
+      "p95_ms": 1.8358199999999998
+    },
+    "flip128": {
+      "calls": 200,
+      "median_ms": 2.46875,
+      "p95_ms": 3.0206349999999995
+    },
+    "deep160": {
+      "calls": 200,
+      "median_ms": 2.9112,
+      "p95_ms": 3.7421899999999995
+    }
+  }
+}

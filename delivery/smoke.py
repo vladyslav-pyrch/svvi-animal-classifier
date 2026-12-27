@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "flip-v1"
+FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "deep160-v1"
 
 
 class CheckFailed(RuntimeError):

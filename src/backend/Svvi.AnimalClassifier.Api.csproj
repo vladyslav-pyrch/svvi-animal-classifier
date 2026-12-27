@@ -11,7 +11,7 @@
     <PackageReference Include="SkiaSharp" Version="4.159.0" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <InternalsVisibleTo Include="Inference.Tests" />
-    <Content Include="../model/bundles/flip-v1/model.onnx;../model/bundles/flip-v1/manifest.json"
+    <Content Include="../model/bundles/deep160-v1/model.onnx;../model/bundles/deep160-v1/manifest.json"
              Link="model/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

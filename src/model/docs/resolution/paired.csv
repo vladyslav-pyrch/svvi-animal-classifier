@@ -1,0 +1,4 @@
+variant,correct,fixed_vs_flip,new_errors_vs_flip,net_vs_flip
+flip64,1856,253,201,52
+flip128,1474,233,563,-330
+deep160,1962,347,189,158

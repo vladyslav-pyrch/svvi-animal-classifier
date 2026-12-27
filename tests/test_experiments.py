@@ -1,6 +1,7 @@
-"""Offline checks for controlled Animals-10 experiments on generated images."""
+"""Offline checks for controlled Animals-10 experiments and published measurements."""
 
 import csv
+import hashlib
 import json
 import shutil
 import sys
@@ -12,6 +13,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "model"))
+import benchmark
 import cnn
 import compare
 import evaluate
@@ -72,7 +74,9 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(compare.choose(candidates), "baseline")
 
 
-class ExperimentTests(unittest.TestCase):
+class StudyFixture(unittest.TestCase):
+    study = "assignment"
+
     @classmethod
     def setUpClass(cls):
         temp = tempfile.TemporaryDirectory()
@@ -86,14 +90,16 @@ class ExperimentTests(unittest.TestCase):
             for n in range(15 if index == 0 else 4):
                 Image.new("RGB", (10, 7), (index * 24, n * 12, 150)).save(folder / f"{n}.png")
         cls.summary = prepare.prepare(cls.root / "raw", cls.data, seed=42)
-        for name in cnn.VARIANTS:
+        for name in compare.STUDIES[cls.study]:
             train.train(cls.data, cls.runs / name, epochs=1, batch_size=8, variant=name)
         # No test predictions exist when the network is selected.
-        cls.decision = compare.freeze(cls.runs)
-        for name in cnn.VARIANTS:
+        cls.decision = compare.freeze(cls.runs, cls.study)
+        for name in compare.STUDIES[cls.study]:
             run = cls.runs / name
             evaluate.evaluate(cls.data, run, run / "evaluation")
 
+
+class ExperimentTests(StudyFixture):
     def test_each_variant_trains_and_reloads_on_the_same_uneven_split(self):
         for name in cnn.VARIANTS:
             with self.subTest(name=name):
@@ -179,3 +185,183 @@ class ExperimentTests(unittest.TestCase):
             metrics.write_text(json.dumps(saved), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "recorded metrics"):
                 compare.checked_predictions(run, expected, self.decision)
+
+
+class ResolutionTests(StudyFixture):
+    study = "resolution"
+
+    def test_only_deep160_adds_an_extra_pool_before_the_dense_layer(self):
+        expected = {
+            "flip64": (64, 3, 3456, 496946),
+            "flip128": (128, 3, 18816, 2463026),
+            "deep160": (160, 4, 8192, 1214258),
+        }
+        self.assertEqual(list(self.decision["candidates"]), list(expected))
+        self.assertEqual(cnn.VARIANTS, ("baseline", "compact", "gap", "flip"))
+        for name, (side, blocks, features, count) in expected.items():
+            with self.subTest(name=name):
+                run = self.runs / name
+                meta = compare.read_json(run / "training.json")
+                model = cnn.restore(run, meta)
+                self.assertEqual(model.input_shape, (None, side, side, 3))
+                self.assertEqual(model.get_layer("flip").mode, "horizontal")
+                self.assertEqual(model.get_layer("dense").input.shape[-1], features)
+                pools = [layer for layer in model.layers if layer.name.startswith("pool")]
+                self.assertEqual(len(pools), blocks)
+                widths = [layer.filters for layer in model.layers if layer.name.startswith("conv")]
+                self.assertEqual(widths, [24, 48, 96, 128][:blocks])
+                self.assertEqual(model.count_params(), count)
+                self.assertEqual(self.decision["candidates"][name]["input_side"], side)
+                metrics = compare.read_json(run / "evaluation/metrics.json")
+                self.assertEqual(metrics["samples"], 11)
+                self.assertEqual(len(metrics["examples"]), 10)
+                self.assertLessEqual(metrics["max_reload_error"], cnn.TOLERANCE)
+                with Image.open(run / "evaluation/architecture.png") as drawing:
+                    drawing.verify()
+
+    def test_byte_cache_keeps_pixels_labels_and_partial_last_batch_in_order(self):
+        size = (128, 128)
+        cached = train.CachedBatches(self.data, "validation", 8, size, 42)
+        original = cnn.load_split(self.data, "validation", 8, size)
+        cached.on_epoch_begin()
+        self.assertEqual(cached.images.dtype, np.uint8)
+        self.assertEqual(len(cached), len(original))
+        self.assertEqual(len(cached[1][0]), 3)
+        for i in range(len(cached)):
+            images, labels = cached[i]
+            expected_images, expected_labels = original[i]
+            np.testing.assert_array_equal(images, expected_images)
+            np.testing.assert_array_equal(labels, expected_labels)
+        single = cnn.read_image(Path(original.filepaths[0]), size)
+        np.testing.assert_allclose(single[0], cached[0][0][0], atol=1e-7, rtol=0)
+
+    def test_each_epoch_mixes_every_training_row_identically_across_sizes(self):
+        a, b = [train.CachedBatches(self.data, "train", 8, (s, s), 42) for s in (128, 160)]
+        for _ in range(2):
+            previous = a.indices.copy()
+            a.on_epoch_begin()
+            b.on_epoch_begin()
+            self.assertFalse(np.array_equal(a.indices, previous))
+            np.testing.assert_array_equal(a.indices, b.indices)
+            np.testing.assert_array_equal(np.sort(a.indices), np.arange(len(a.images)))
+
+    def test_latency_uses_ten_validation_probes_per_repetition_and_preserves_selection(self):
+        measurements = benchmark.benchmark(self.data, self.runs, repeats=2)
+        self.assertEqual(self.decision, compare.read_json(self.runs / "selection.json"))
+        self.assertEqual(measurements["device"], "CPU")
+        self.assertEqual(measurements["batch_size"], 1)
+        self.assertEqual(set(measurements["results"]), set(cnn.RESOLUTIONS))
+        for result in measurements["results"].values():
+            self.assertEqual(result["calls"], 20)
+            self.assertGreater(result["median_ms"], 0)
+            self.assertGreaterEqual(result["p95_ms"], result["median_ms"])
+
+    def test_validation_wins_over_higher_test_scores_in_the_resolution_study(self):
+        candidates = {
+            k: {"validation_accuracy": 0.6, "parameters": 100, "test_accuracy": 0.9}
+            for k in cnn.RESOLUTIONS
+        }
+        candidates["deep160"].update(validation_accuracy=0.7, test_accuracy=0.1)
+        self.assertEqual(compare.choose(candidates, self.study), "deep160")
+        candidates["flip128"].update(validation_accuracy=0.7, parameters=50)
+        self.assertEqual(compare.choose(candidates, self.study), "flip128")
+
+    def test_pairing_uses_matched_control_and_protects_the_frozen_decision(self):
+        rows = compare.report(self.data, self.runs, self.study)
+        self.assertEqual(rows[0]["variant"], "flip64")
+        self.assertEqual(len(rows), 3)
+        for row in rows:
+            self.assertEqual(row["gained"] - row["lost"], row["correct"] - rows[0]["correct"])
+        with self.assertRaises(FileExistsError):
+            compare.freeze(self.runs, self.study)
+        self.assertEqual(
+            self.decision["controls"]["manifest_sha256"], self.summary["manifest_sha256"]
+        )
+
+    def test_wrong_input_shape_cannot_be_reloaded_or_used_for_selection(self):
+        run = self.runs / "flip128"
+        path = run / "training.json"
+        original = path.read_bytes()
+        meta = json.loads(original)
+        meta["input"]["width"] = 64
+        with self.assertRaisesRegex(ValueError, "input size"):
+            cnn.restore(run, meta)
+        try:
+            path.write_text(json.dumps(meta), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "input size"):
+                compare.selection(self.runs, self.study)
+        finally:
+            path.write_bytes(original)
+
+    def test_resolution_does_not_relax_preprocessing_or_device_controls(self):
+        path = self.runs / "deep160/training.json"
+        original = path.read_bytes()
+        for field in ("input", "gpu_names", "seed", "manifest_sha256"):
+            with self.subTest(field=field):
+                meta = json.loads(original)
+                if field == "input":
+                    meta["input"]["interpolation"] = "nearest"
+                else:
+                    meta[field] = "changed"
+                try:
+                    path.write_text(json.dumps(meta), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, field):
+                        compare.selection(self.runs, self.study)
+                finally:
+                    path.write_bytes(original)
+
+
+class PublishedResolutionEvidenceTests(unittest.TestCase):
+    """Recompute study metrics without the private run folders or source images."""
+
+    folder = Path(cnn.__file__).parent / "docs" / "resolution"
+
+    def test_histories_and_timings_reference_one_validation_decision(self):
+        selected = compare.read_json(self.folder / "selection.json")
+        original = compare.read_json(self.folder.parent / "experiments/selection.json")
+        controls = selected["controls"]
+        for field in ("manifest_sha256", "counts", "class_indices", "labels", "seed"):
+            self.assertEqual(controls[field], original["controls"][field])
+        self.assertEqual(compare.choose(selected["candidates"], "resolution"), selected["selected"])
+        latency = compare.read_json(self.folder / "latency.json")
+        self.assertEqual(latency["manifest_sha256"], controls["manifest_sha256"])
+        # The study was recorded on Linux. Normalize checkout line endings before hashing.
+        decision = (self.folder / "selection.json").read_text(encoding="utf-8")
+        self.assertEqual(latency["selection_sha256"], hashlib.sha256(decision.encode()).hexdigest())
+        for name, side in cnn.RESOLUTIONS.items():
+            candidate = selected["candidates"][name]
+            self.assertEqual(candidate["input_side"], side)
+            history = compare.read_rows(self.folder / f"{name}-history.csv")
+            self.assertEqual(len(history), controls["epochs"])
+            scores = [float(r["val_accuracy"]) for r in history]
+            self.assertEqual(scores.index(max(scores)) + 1, candidate["epoch"])
+            self.assertEqual(max(scores), candidate["validation_accuracy"])
+            self.assertEqual(latency["results"][name]["calls"], 200)
+
+    def test_confusion_counts_reproduce_accuracy_f1_recall_and_paired_changes(self):
+        selected = compare.read_json(self.folder / "selection.json")
+        summary = compare.read_rows(self.folder / "comparison.csv")
+        self.assertEqual([r["variant"] for r in summary], list(cnn.RESOLUTIONS))
+        recall = compare.read_rows(self.folder / "recall.csv")
+        self.assertEqual([r["class"] for r in recall], list(cnn.KEYS))
+        for row in summary:
+            name = row["variant"]
+            candidate = selected["candidates"][name]
+            self.assertEqual(row["selected"], str(name == selected["selected"]))
+            self.assertEqual(row["weights_sha256"], candidate["weights_sha256"])
+            self.assertEqual(float(row["validation_accuracy"]), candidate["validation_accuracy"])
+            matrix = compare.read_rows(self.folder / f"{name}-confusion.csv")
+            self.assertEqual([r["truth/prediction"] for r in matrix], list(cnn.KEYS))
+            counts = np.array([[int(r[k]) for k in cnn.KEYS] for r in matrix])
+            self.assertEqual(counts.sum(), selected["controls"]["counts"]["test"])
+            self.assertEqual(counts.trace(), int(row["correct"]))
+            self.assertAlmostEqual(counts.trace() / counts.sum(), float(row["accuracy"]))
+            f1 = 2 * counts.diagonal() / (counts.sum(axis=0) + counts.sum(axis=1))
+            self.assertAlmostEqual(f1.mean(), float(row["macro_f1"]))
+            np.testing.assert_allclose(
+                counts.diagonal() / counts.sum(axis=1), [float(r[name]) for r in recall]
+            )
+            self.assertEqual(
+                int(row["gained"]) - int(row["lost"]),
+                int(row["correct"]) - int(summary[0]["correct"]),
+            )

@@ -79,7 +79,7 @@ def individual_predictions(model: keras.Model, test, scores: np.ndarray, out: Pa
     for index, key in enumerate(cnn.KEYS):
         row = int(np.flatnonzero(test.classes == index)[0])
         source = Path(test.filepaths[row])
-        single = model.predict(cnn.read_image(source), verbose=0)[0]
+        single = model.predict(cnn.read_image(source, model.input_shape[1:3]), verbose=0)[0]
         winner = int(single.argmax())
         if winner != scores[row].argmax() or not np.allclose(
             single, scores[row], atol=cnn.TOLERANCE, rtol=0
@@ -124,7 +124,8 @@ def evaluate(data: Path, run: Path, output: Path) -> dict:
             {key: float(value) for key, value in row.items()} for row in csv.DictReader(stream)
         ]
     best = int(np.argmax([r["val_accuracy"] for r in history]))
-    validation = cnn.load_split(data, "validation", meta["batch_size"])
+    size = model.input_shape[1:3]
+    validation = cnn.load_split(data, "validation", meta["batch_size"], size)
     valid = model.evaluate(validation, verbose=0, return_dict=True)
     if (
         len(history) != meta["epochs"]
@@ -133,7 +134,7 @@ def evaluate(data: Path, run: Path, output: Path) -> dict:
     ):
         raise ValueError("Restored validation accuracy does not match the chosen epoch")
 
-    test = cnn.load_split(data, "test", meta["batch_size"])
+    test = cnn.load_split(data, "test", meta["batch_size"], size)
     print("test class_indices:", test.class_indices)
     test_scores = model.evaluate(test, verbose=0, return_dict=True)
     test.reset()

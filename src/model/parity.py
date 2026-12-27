@@ -11,7 +11,7 @@ import compare
 import numpy as np
 import prepare
 import tensorflow as tf
-from export import BUNDLE, ROOT, VERSION, selected_model
+from export import BUNDLE, INPUT_SHAPE, ROOT, RUN, SIZE, VARIANT, VERSION, selected_model
 from PIL import Image, ImageOps
 
 FIXTURES = ROOT.parents[1] / "tests" / "fixtures" / VERSION
@@ -24,7 +24,7 @@ def patterns(model: tf.keras.Model, folder: Path) -> list[Path]:
     Extra cases exercise mirroring, EXIF orientation, discarded alpha and downsampling.
     """
     rng = np.random.default_rng(42)
-    pixels = tf.Variable(rng.uniform(0.35, 0.65, (10, 64, 64, 3)).astype("float32"))
+    pixels = tf.Variable(rng.uniform(0.35, 0.65, (len(cnn.KEYS), *SIZE, 3)).astype("float32"))
     for _ in range(32):
         with tf.GradientTape(watch_accessed_variables=False) as tape:
             tape.watch(pixels)
@@ -36,7 +36,7 @@ def patterns(model: tf.keras.Model, folder: Path) -> list[Path]:
         image = Image.fromarray(np.rint(array * 255).astype("uint8"))
         path = folder / f"{key}.png"
         image.save(path)
-        v = model(cnn.read_image(path), training=False).numpy()[0]
+        v = model(cnn.read_image(path, SIZE), training=False).numpy()[0]
         if v.argmax() != prepare.INDICES[key] or np.diff(np.sort(v)[-2:])[0] < 0.05:
             raise ValueError(f"Unclear synthetic winner for {key}: {v}")
     with Image.open(folder / "cane.png") as original:
@@ -76,7 +76,7 @@ def references(model: tf.keras.Model, paths: list[Path]) -> list[dict]:
     cases = []
     for offset in range(0, len(paths), 64):
         batch = paths[offset : offset + 64]
-        inputs = np.concatenate([cnn.read_image(path) for path in batch])
+        inputs = np.concatenate([cnn.read_image(path, SIZE) for path in batch])
         outputs = model(inputs, training=False).numpy()
         for path, pixels, scores in zip(batch, inputs, outputs, strict=True):
             tensor = path.with_suffix(".f32")
@@ -103,8 +103,12 @@ def generate(run: Path, bundle: Path, destination: Path, data: Path | None) -> N
     model, meta = selected_model(run)
     manifest = compare.read_json(bundle / "manifest.json")
     if (
-        manifest["modelSha256"] != prepare.file_hash(bundle / "model.onnx")
-        or manifest["weightsSha256"] != meta["artifacts"]["flip.hdf5"]
+        manifest["version"] != VERSION
+        or manifest["run"] != VARIANT
+        or manifest["epoch"] != meta["best_epoch"]
+        or manifest["input"]["shape"] != INPUT_SHAPE
+        or manifest["modelSha256"] != prepare.file_hash(bundle / "model.onnx")
+        or manifest["weightsSha256"] != meta["artifacts"][f"{VARIANT}.hdf5"]
         or manifest["splitSha256"] != meta["manifest_sha256"]
     ):
         raise ValueError("Bundle differs from the Keras run")
@@ -138,7 +142,7 @@ def generate(run: Path, bundle: Path, destination: Path, data: Path | None) -> N
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", type=Path, default=cnn.RUNS / "flip")
+    parser.add_argument("--run", type=Path, default=RUN)
     parser.add_argument("--bundle", type=Path, default=BUNDLE)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--test-data", type=Path, help="Local prepared split, never commit photos")

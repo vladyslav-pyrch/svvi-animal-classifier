@@ -16,18 +16,50 @@ import tensorflow as tf
 from tensorflow import keras
 
 
-def arrays(data: Path, split: str, batch_size: int) -> tuple[np.ndarray, np.ndarray]:
+def arrays(
+    data: Path, split: str, batch_size: int, size: tuple[int, int] = cnn.SIZE, *, compact: bool = False
+) -> tuple[np.ndarray, np.ndarray]:
     """Decode once in manifest order, avoiding repeated disk reads during training."""
-    loader = cnn.load_split(data, split, batch_size)
+    loader = cnn.load_split(data, split, batch_size, size)
     print(f"{split} class_indices: {loader.class_indices}", flush=True)
-    x = np.empty((loader.samples, *cnn.SIZE, 3), dtype=np.float32)
+    dtype = np.uint8 if compact else np.float32
+    x = np.empty((loader.samples, *size, 3), dtype=dtype)
     y = np.empty((loader.samples, len(cnn.KEYS)), dtype=np.float32)
     for i in range(len(loader)):
         images, labels = loader[i]
         start = i * batch_size
-        x[start : start + len(images)] = images
+        # The resized image came from 8-bit RGB. Recover those bytes for the smaller cache.
+        x[start : start + len(images)] = np.rint(images * 255) if compact else images
         y[start : start + len(images)] = labels
     return x, y
+
+
+class CachedBatches(keras.utils.PyDataset):
+    """Keep resized RGB bytes in host RAM and expand only the requested batch."""
+
+    def __init__(
+        self, data: Path, split: str, batch_size: int, size: tuple[int, int], seed: int
+    ) -> None:
+        super().__init__()
+        self.images, self.targets = arrays(data, split, batch_size, size, compact=True)
+        self.batch_size = batch_size
+        self.indices = np.arange(len(self.images))
+        self.generator = np.random.default_rng(seed) if split == "train" else None
+
+    def on_epoch_begin(self) -> None:
+        """Use the same permutation for all resolutions and never shuffle validation."""
+        if self.generator is not None:
+            self.generator.shuffle(self.indices)
+
+    def __len__(self) -> int:
+        return (len(self.indices) + self.batch_size - 1) // self.batch_size
+
+    def __getitem__(self, index: int) -> tuple[np.ndarray, np.ndarray]:
+        start = index * self.batch_size
+        rows = self.indices[start : start + self.batch_size]
+        images = self.images[rows].astype(np.float32)
+        images *= 1.0 / 255
+        return images, self.targets[rows]
 
 
 def train(
@@ -39,8 +71,7 @@ def train(
     variant: str = "baseline",
 ) -> dict:
     """Fit on training images only. Keep the first maximum validation accuracy."""
-    if variant not in cnn.VARIANTS:
-        raise ValueError(f"Unknown CNN variant: {variant}")
+    size = cnn.input_size(variant)
     if run.exists():
         raise FileExistsError(f"Choose a new run directory. Already exists: {run}")
     if epochs < 1 or batch_size < 1:
@@ -52,8 +83,14 @@ def train(
         shutil.copyfile(template, run / "experiment.md")
     keras.utils.set_random_seed(seed)
     tf.config.experimental.enable_op_determinism()
-    x, y = arrays(data, "train", batch_size)
-    validation = arrays(data, "validation", batch_size)
+    cached = variant in cnn.RESOLUTIONS
+    if cached:
+        x = CachedBatches(data, "train", batch_size, size, seed)
+        y = None
+        validation = CachedBatches(data, "validation", batch_size, size, seed)
+    else:
+        x, y = arrays(data, "train", batch_size)
+        validation = arrays(data, "validation", batch_size)
     model = cnn.build_model(variant, seed)
     cnn.save_summary(model, run / "summary.txt")
 
@@ -63,14 +100,14 @@ def train(
     )
     started = datetime.now(UTC).isoformat()
     start = time.perf_counter()
-    # The directory iterators stay ordered. Mix only training arrays to avoid single-class batches.
+    # Shuffle individual training images once, in Keras or in the byte cache.
     history = model.fit(
         x,
         y,
         validation_data=validation,
-        shuffle=True,
+        shuffle=not cached,
         epochs=epochs,
-        batch_size=batch_size,
+        batch_size=None if cached else batch_size,
         callbacks=[best, keras.callbacks.CSVLogger(str(run / "history.csv"))],
         verbose=2,
     ).history
@@ -83,7 +120,7 @@ def train(
     config.write_text(model.to_json(), encoding="utf-8")
     # Keras' legacy HDF5 model stores a load_weights-compatible model_weights group.
     model.save(weights, include_optimizer=False)
-    probes = model(cnn.validation_probes(data), training=False).numpy()
+    probes = model(cnn.validation_probes(data, size), training=False).numpy()
     np.save(run / "before_reload.npy", probes)
     meta = {
         "run_id": run.name,
@@ -96,8 +133,8 @@ def train(
         "seed": seed,
         "parameters": model.count_params(),
         "input": {
-            "height": cnn.SIZE[0],
-            "width": cnn.SIZE[1],
+            "height": size[0],
+            "width": size[1],
             "channels": "RGB",
             "interpolation": "bilinear",
             "scale": "float32 / 255",
@@ -131,6 +168,11 @@ def train(
             for p in (config, weights, run / "before_reload.npy", run / "history.csv")
         },
     }
+    if cached:
+        meta["gpu_names"] = [
+            tf.config.experimental.get_device_details(device).get("device_name", "unknown")
+            for device in tf.config.list_physical_devices("GPU")
+        ]
     (run / "training.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"Saved epoch {meta['best_epoch']} after {duration:.2f} s to {run}")
     return meta
@@ -139,14 +181,15 @@ def train(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=prepare.DEFAULT_OUTPUT)
-    parser.add_argument("--variant", choices=cnn.VARIANTS, default="baseline")
+    parser.add_argument("--variant", choices=cnn.TRAINABLE, default="baseline")
     parser.add_argument("--run", type=Path, help="New directory, defaults to runs/<variant>")
     parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     try:
-        run = args.run or cnn.RUNS / args.variant
+        root = cnn.RUNS / "resolution" if args.variant in cnn.RESOLUTIONS else cnn.RUNS
+        run = args.run or root / args.variant
         train(args.data, run, args.epochs, args.batch_size, args.seed, args.variant)
     except (OSError, ValueError) as error:
         parser.exit(1, f"Training failed: {error}\n")
