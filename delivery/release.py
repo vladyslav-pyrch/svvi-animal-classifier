@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from delivery.smoke import CheckFailed, require, smoke
+from delivery.smoke import FIXTURES, CheckFailed, require, smoke
 
 APP = "ca-faunalens"
 API = "2025-07-01"
@@ -86,6 +86,18 @@ def wait_for(check, attempts: int = 24):
             if attempt + 1 == attempts:
                 raise
             time.sleep(5)
+
+
+def verify_rollback(direct: str, public: str) -> None:
+    """Identify the restored model on its direct URL and require the same one on public ingress."""
+    fixtures = FIXTURES
+    try:
+        smoke(direct, fixtures=fixtures)
+    except CheckFailed:
+        # The previous revision can still serve the 64 px model during a deep160 rollout.
+        fixtures = FIXTURES.parent / "flip-v1"
+        smoke(direct, fixtures=fixtures)
+    smoke(public, fixtures=fixtures)
 
 
 def promote(candidate: str, previous: str | None, provision, verify, route) -> None:
@@ -166,7 +178,10 @@ def release(group: str, location: str, image: str, suffix: str) -> None:
         else:
             require(current_revision(app) == revision, "Public traffic does not target the expected revision")
             host = app["properties"]["configuration"]["ingress"]["fqdn"]
-        wait_for(lambda: smoke(f"https://{host}"))
+        if revision == previous:
+            wait_for(lambda: verify_rollback(f"https://{rev['fqdn']}", f"https://{host}"))
+        else:
+            wait_for(lambda: smoke(f"https://{host}"))
 
     promote(candidate, previous, provision, verify, route)
     host = read(resource)["properties"]["configuration"]["ingress"]["fqdn"]

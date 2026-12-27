@@ -1,6 +1,6 @@
 # SVVI animal classifier · agent entry
 
-One workspace for the standalone CNN assignment and the exam application that serves its selected model.
+FaunaLens is the Animals-10 exam project from training to Azure. The independent Four Shapes assignment has its own route.
 
 Read [the operating contract](CONTEXT.md) before editing. Pick the matching row and follow its check.
 
@@ -12,7 +12,8 @@ Read [the operating contract](CONTEXT.md) before editing. Pick the matching row 
 | Check a result or hand off | [Verify](workflow/03_verify/CONTEXT.md) | [Commands](_shared/verification.md) |
 | Prepare Animals-10, train, compare or export | [Model](src/model/CONTEXT.md) | [Inference contract](src/model/docs/export.md) |
 | Maintain the model guide or results | [Model docs](src/model/docs/CONTEXT.md) | [Model guide](src/model/docs/README.md) |
-| Prepare the Slovak CNN submission | [Assignment 2](src/model/submission/CONTEXT.md) | [Point-by-point evidence](src/model/submission/rubric.md) |
+| Integrate animal-model results into the exam | [Model evidence](src/model/submission/CONTEXT.md) | [Exam report](submission/report/CONTEXT.md) |
+| Prepare the independent Task 2 CNN | [Task 2 workflow](task-2/CONTEXT.md) | [Plan](task-2/README.md) and [20-point rubric](task-2/rubric.md) |
 | Change inference, HTTP routing or SPA hosting | [Backend](src/backend/CONTEXT.md) | [Application design](docs/architecture.md) |
 | Change image upload or result display | [Frontend](src/frontend/CONTEXT.md) | [Application design](docs/architecture.md) |
 | Add or update tests | [Tests](tests/CONTEXT.md) | [Coverage matrix](tests/coverage.md) |

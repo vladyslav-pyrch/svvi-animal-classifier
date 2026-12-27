@@ -27,7 +27,7 @@ All **26,179 images** are assigned once. Stratification by class gives **20,943 
 
 ### Effect of the change
 
-The original run (`runs/archive/baseline/`) used 1,156 distinct training images per class to meet the [assignment's balance criterion](../submission/rubric.md). The baseline (`runs/baseline/`) adds all 9,383 remaining training candidates. The 5,236 holdout rows retain their original paths, source IDs, byte hashes and pixel hashes. The class frequencies now vary across training too. Report macro F1 and each class's recall alongside accuracy. The current split alone does not meet the approximately equal training count criterion.
+The original run (`runs/archive/baseline/`) used 1,156 distinct training images per class to compare equal class sizes. The baseline (`runs/baseline/`) adds all 9,383 remaining training candidates. The 5,236 holdout rows retain their original paths, source IDs, byte hashes and pixel hashes. The class frequencies now vary across training too. Report macro F1 and each class's recall alongside accuracy.
 
 ## How to reproduce membership
 
@@ -48,7 +48,7 @@ The following paths are relative to `src/model/data/prepared/`.
 | `exclusions.csv` | Original IDs and hashes with reason `duplicate`, `conflicting_labels` or `unreadable`. An unreadable file has no pixel hash |
 | `check.md` | Initial verification receipt. Run `prepare.py --verify` before reuse to detect later changes |
 
-Use each split's directory with `class_mode='categorical'` and `shuffle=False` as required in the [rubric](../submission/rubric.md). Assert the generator's `class_indices` equal the summary and match filenames to the corresponding manifest rows with the split prefix removed. For example, the first training row is `train/cane/000000.jpg`, class 0 (dog). Keep the same indices through [model export](export.md). Fit on training data only, use validation for selection and reserve test data for the final comparison.
+Use each split's directory with `class_mode='categorical'` and `shuffle=False` to preserve categorical targets and manifest order. Assert the generator's `class_indices` equal the summary and match filenames to the corresponding manifest rows with the split prefix removed. For example, the first training row is `train/cane/000000.jpg`, class 0 (dog). Keep the same indices through [model export](export.md). Fit on training data only, use validation for selection and reserve test data for the final comparison.
 
 ## Checksums for the default run
 

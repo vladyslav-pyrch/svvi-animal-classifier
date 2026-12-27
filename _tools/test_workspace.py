@@ -48,10 +48,26 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertIn("Reference", content.split("## Process")[0])
 
     def test_visible_rubric_covers_tasks_one_to_ten_and_twenty_points(self):
-        rubric = (ROOT / "src/model/submission/rubric.md").read_text(encoding="utf-8")
+        rubric = (ROOT / "task-2/rubric.md").read_text(encoding="utf-8")
         rows = re.findall(r"^\| (\d+)[a-z]?\..*?\| ([0-9.]+) \|", rubric, re.M)
         self.assertEqual({int(task) for task, _ in rows}, set(range(1, 11)))
         self.assertEqual(sum(Decimal(points) for _, points in rows), 20)
+
+    def test_exam_and_assignment_have_distinct_training_and_submission_routes(self):
+        """Keep Animals-10 evidence within the exam and Task 2 independently reproducible."""
+        routes = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        for destination in ("task-2/CONTEXT.md", "submission/report/CONTEXT.md"):
+            self.assertIn(f"]({destination})", routes)
+        plan = (ROOT / "task-2/README.md").read_text(encoding="utf-8")
+        self.assertIn("https://www.kaggle.com/datasets/smeschke/four-shapes", plan)
+        self.assertIn("sumbition-requirements.md", plan)
+        rubric = (ROOT / "task-2/rubric.md").read_text(encoding="utf-8")
+        self.assertNotRegex(rubric, r"deep160|Animals-10|Zadanie-2-CNN")
+        for template in ("exam-report.md", "exam-talk.md"):
+            with self.subTest(template=template):
+                content = (ROOT / "_templates" / template).read_text(encoding="utf-8")
+                self.assertIn("Animals-10", content)
+                self.assertNotRegex(content, r"(?i)zadani[ae] č\\. 2|Four Shapes|task-2")
 
     def test_missing_reference_with_spaces_fails_even_if_parent_exists(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -11,6 +11,7 @@ Run from the repository root after [setup](../docs/environment.md). Use the rows
 
 | Scope | Command | Passing evidence |
 |---|---|---|
+| Independent Task 2, local only | With the [Four Shapes environment](../task-2/README.md) active, run `python -m unittest discover -s task-2 -p test_shapes.py -v`. For the real study run `python task-2/verify.py` | Nine offline tests pass. Staged weights reproduce all four aligned prediction tables, confusion matrices and reported accuracy. Check the [rubric](../task-2/rubric.md) against the rendered Slovak paper and all 11 hand-in files |
 | Local links and contract inputs | `python -I _tools/links.py` | Zero broken references. External URLs, anchors and dynamic run paths require separate checks |
 | ICM structure and workflow behavior | `python -I _tools/test_workspace.py` | Tests run and pass, including negative cases |
 | Offline dataset tests | `python -m unittest -v tests.test_dataset` with the [model environment](../src/model/docs/README.md) active | Offline fixture suite passes with no skips. CI uses the same invocation |
@@ -41,4 +42,4 @@ The fixture tests do not certify a complete training run or deployment. Register
 - **.NET** — Check discovery of the inference and HTTP tests above. Register additional architecture checks when implemented.
 - **UI and browser** — Keep the published-host and container tests aligned. Review new screenshots at narrow and wide sizes after changing the upload flow.
 - **Delivery** — Follow [packaging and promotion](../docs/deployment.md). Separate evidence for the candidate image from proof of the live revision.
-- **Human-facing work** — Follow the [CNN handover](../src/model/submission/CONTEXT.md) or [exam route](../submission/CONTEXT.md). Check the rendered artifact, sources and timing as applicable.
+- **Human-facing work** — Follow the [Task 2 checklist](../task-2/CONTEXT.md) or [exam route](../submission/CONTEXT.md). Check the rendered artifact, sources and timing as applicable.

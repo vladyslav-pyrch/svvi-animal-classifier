@@ -1,22 +1,19 @@
 ---
-type: submission
+type: documentation
 ---
-# Assignment 2 · prepare the standalone Slovak report and files
+# FaunaLens model evidence for the exam
 
 ## Inputs
-- Working `../docs/README.md` and actual checked run evidence named there.
-- Reference `rubric.md`, `../../../_templates/model-report.md`, `../Zadanie č.2 1.pdf`, `../sumbition-requirements.md` and selected pages of `../Príklad dokumentácie zadania č.2 1.pdf` for layout only.
-- Leave out exam slides, cloud instructions and unrelated coursework conventions.
-- The standalone paper assumes the model directory is the project root. Start reproduction with the first Python command. Keep parent repository paths and directory changes out of the report.
+- Working `../docs/README.md`, `../docs/experiments.md`, `../docs/resolution.md` and relevant local run records.
+- Reference `../docs/export.md` and `../../../submission/report/CONTEXT.md`.
 
 ## Process
-1. Copy the table from the [rubric](rubric.md) into the working evidence review. Map every row to its run, actual output and final page. Obtain the real code screenshots, including the separate full-screen IDE capture. Protect personal details by preparing the desktop before capture.
-2. Copy the [Slovak outline](../../../_templates/model-report.md) for a new draft or update the current one. Keep the author's name under the title and in the exported document's author field. Interpret results and include an honest AI-use declaration. Refresh affected figures whenever the producing code, data or run changes. Keep the report understandable without the app.
-3. Export DOCX, PDF or ODT. Render and inspect every page for legibility, diacritics, headings, table breaks, captions and correct references. Check the actual submission files open and correspond to the same runs.
-4. Stage individual `.py` or `.ipynb` source, the saved `.json` and `.hdf5` pairs for the implemented networks, full-screen IDE screenshot and report. Check [Teams instructions and deadline](../sumbition-requirements.md). No ZIP or RAR. Remind the student to press TURN IN / HAND IN / ODOVZDAŤ. Preparation alone does not establish submission.
+1. Keep the two Animals-10 studies with the exam project. Trace each figure and table to its original split, run, history and evaluation. Use the [evidence guide](rubric.md).
+2. Update the [exam paper](../../../submission/report/CONTEXT.md) and [presentation](../../../submission/presentation/CONTEXT.md) together. Distinguish the comparison with the previous release from the matched control. Compare selection, held-out accuracy and prediction parity independently.
+3. Treat the older files in `output/` as historical working evidence. Never stage them as coursework. [Task 2](../../../task-2/CONTEXT.md) uses its own dataset, network and submission folder.
 
 ## Outputs
-A working evidence map and the separate submission files under `output/`. Keep review notes outside the hand-in set. Record any missing source, capture or evidence explicitly.
+The only current Slovak report for this classifier is in `submission/report/output/final/` at the repository root. Keep the experiment record in the English model guides.
 
 ## Check
-The reviewer opens the staged files, follows every rubric row to measured evidence and reconciles every saved pair with its run. Write `output/check.md` with the verdict and any gaps. Missing evidence blocks readiness.
+Match the report to the measured class counts, saved checkpoints, class map and exported graph. Check the slide references after any change to report pagination. Record the result in the exam review.

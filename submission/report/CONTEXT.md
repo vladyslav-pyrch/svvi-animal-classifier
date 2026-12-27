@@ -10,7 +10,7 @@ type: submission
 
 ## Process
 1. Start a new working draft from the [Slovak outline](../../_templates/exam-report.md) or update the current one. Keep the author's name under the title and in the exported document's author field. Check changes against English guides, source and release evidence. Fix inaccurate engineering sources first.
-2. Explain unfamiliar terms with a concrete example for non-developers. Cite authoritative sources beside claims and maintain a bibliography with title, publisher, stable URL and access date. Check each link and the exact claim supported. Give the model paper its own bibliographic entry.
+2. Explain unfamiliar terms with a concrete example for non-developers. Cite authoritative sources beside claims and maintain a bibliography with title, publisher, stable URL and access date. Check each link and the exact claim supported. Cover Animals-10 preparation, both experiment series, selection and error analysis inside the report. Cite the dataset and measured runs directly. Reconcile numerical claims with [model records](../../src/model/submission/rubric.md).
 3. Use current, captioned diagrams and screenshots. Refer to figures in the text, identify the tested revision and distinguish demonstrated results from future work. Update affected [slides](../presentation/CONTEXT.md) in the same revision.
 4. Export DOCX or PDF. Render every page and review readability, Slovak diacritics, navigation, references, page breaks and image quality.
 

@@ -5,7 +5,7 @@ type: experiments
 
 By **Vladyslav Pyrch**
 
-This page covers the first four models in Assignment 2. The [resolution study](resolution.md) compares a new matched control with 128 × 128 and 160 × 160 models on this split. That series selected `deep160` for the current [application bundle](export.md).
+This page covers the first four FaunaLens models. The [resolution study](resolution.md) compares a new matched control with 128 × 128 and 160 × 160 models on this split. That series selected `deep160` for the current [application bundle](export.md).
 
 ## Plan fixed before training
 
@@ -120,6 +120,6 @@ For each run, `evaluate.py` reconstructed the saved model, recompiled and compar
 
 These runs used a working tree based on `926aa12`. Each `training.json` records exact source digests. The [selection record](experiments/selection.json) pins those training records and the class order, including `elefante` at index 2. In the [flip matrix](experiments/flip-confusion.csv), row 2 contributes 121 correct elephants to the 1,804 correct decisions on the diagonal.
 
-The local `src/model/runs/` folder contains `selection.json`, `comparison/` and one directory per network with its model pair, training record and evaluation. The engineering figures and small tables above are copies of that evidence. The Slovak report is `src/model/submission/output/hand-in/Zadanie-2-CNN.pdf`. The [rubric](../submission/rubric.md) records remaining hand-in checks.
+The local `src/model/runs/` folder contains `selection.json`, `comparison/` and one directory per network with its model pair, training record and evaluation. The engineering figures and small tables above are copies of that evidence. The [exam report](../../../submission/report/CONTEXT.md) presents these results alongside the resolution study and deployment.
 
 The original 11,560-image comparison in the baseline record is excluded from selection. All four networks here use the requested proportional split and its unequal training counts. The original `flip` checkpoint passed parity in the earlier release. The [current ONNX checks](export.md) cover `deep160` on the same 2,618 held-out photographs.

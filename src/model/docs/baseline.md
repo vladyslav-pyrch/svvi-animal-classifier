@@ -72,6 +72,6 @@ The local folder `src/model/runs/baseline/` contains the training record, JSON, 
 
 For example, the manifest assigns `test/cane/000000.jpg` to class 0 (dog). The largest value in that row of `predictions.csv` is 0.9233745 in column `cane`. It contributes one of the 310 correct dog predictions. Repeat this argmax check on all rows to obtain the diagonal sum of 1,787.
 
-The historical baseline draft and the source revision shown in its code excerpts live in `src/model/submission/output/baseline/`. The combined paper uses these excerpts for sections 1–7. See [the grading requirements](../submission/rubric.md) for the updated evidence. The equal-count result is a separate data-preparation comparison. It is excluded from the three controlled experiments because the training manifest differs.
+The historical baseline draft and the source revision shown in its code excerpts live in `src/model/submission/output/baseline/`. See the [exam evidence guide](../submission/rubric.md) for the current model sections. The equal-count result is a separate data-preparation comparison. It is excluded from the three controlled experiments because the training manifest differs.
 
 These results describe one seed and a single holdout split. Preparation checked exact pixel duplicates. Similar photographs, label noise, robustness outside Animals-10 and calibration remain unmeasured.

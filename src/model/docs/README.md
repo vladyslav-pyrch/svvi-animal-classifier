@@ -1,13 +1,13 @@
 ---
 type: guide
 ---
-# Animals-10 · reproduce the standalone CNN
+# Animals-10 · reproduce the FaunaLens CNN
 
 By **Vladyslav Pyrch**
 
 Start with [data preparation](dataset.md). Train [the baseline](baseline.md) and run [three controlled experiments](experiments.md). Then [compare input sizes](resolution.md). Both series select their winners using validation data. The [serving export](export.md) is a separate step.
 
-[Assignment](<../Zadanie č.2 1.pdf>) · [Submission rules](../sumbition-requirements.md) · [Report example](<../Príklad dokumentácie zadania č.2 1.pdf>)
+[Exam brief](../../../TASK.md) · [Experiment evidence](../submission/rubric.md) · [Application report](../../../submission/report/CONTEXT.md)
 
 ## 1. Prepare the data
 
@@ -29,7 +29,7 @@ If Python 3.13 is managed by uv, create the environment with `uv venv --seed --p
 - [prepare.py](../prepare.py) creates `data/prepared/` once. On a subsequent visit use `--verify`. A new split requires another destination, for example `python prepare.py --seed 7 --output data/seed-7`. Verify it with `python prepare.py --output data/seed-7 --verify`. These shorter examples assume the environment is active.
 - For an existing download, pass `--source path/to/animals10-v2.zip` or `--source path/to/raw-img`. The latter must contain the ten original class directories. Only a byte-identical official ZIP gets a version and archive digest in the record. Inputs remain untouched.
 
-The default split keeps every usable image. For each class, about 80% goes to training and 10% each to validation and test. Class sizes reflect the dataset. The report takes three training examples per class directly from these directories.
+The default split keeps every usable image. For each class, about 80% goes to training and 10% each to validation and test. Class sizes reflect the dataset. The exam report shows the first held-out example from each class with its deep160 prediction.
 
 **Migrating an old split** — A directory with capped training counts fails verification. Preserve that directory and prepare a fresh split from the cached ZIP in the default location using the commands above. This workspace has the current split in `data/prepared/` and the original split archived in `data/prepared-capped/`.
 
@@ -67,7 +67,7 @@ The evaluation publishes `runs/<id>/evaluation/` only after its checks pass. To 
 | `history.png`, `architecture.png`, `confusion.png`, `examples/` | [Slovak figures](../figures.py) and the first test example per true class, including errors |
 | `reloaded-summary.txt`, `check.md` | Restored model structure and automated verification receipt |
 
-Run `python -m unittest -v tests.test_dataset tests.test_baseline tests.test_experiments` from the repository root with this environment active. The [baseline](../../../tests/test_baseline.py) and [experiment](../../../tests/test_experiments.py) suites train only on generated images. The [rubric](../submission/rubric.md) records the distinction between baseline evidence and later experiments.
+Run `python -m unittest -v tests.test_dataset tests.test_baseline tests.test_experiments` from the repository root with this environment active. The [baseline](../../../tests/test_baseline.py) and [experiment](../../../tests/test_experiments.py) suites train only on generated images. The [exam evidence guide](../submission/rubric.md) maps each experiment to its results.
 
 ## 4. Train and compare the experiments
 
@@ -99,10 +99,10 @@ The follow-up [resolution study](resolution.md) compares a new 64 × 64 control 
 
 The [first series](experiments.md) selected `flip` at epoch 11 (68.91% test accuracy). The [second series](resolution.md) selected `deep160` at epoch 12 (74.94%) on the same split. The final model correctly classified 158 more images than `flip`.
 
-The combined Slovak report is `submission/output/hand-in/Zadanie-2-CNN.pdf`. Its 31 pages include both series, the resolution experiments in sections 9.4–9.10, and the final reproduction commands. The same directory holds eight Python scripts including `benchmark.py` and seven JSON/HDF5 pairs. The [rubric](../submission/rubric.md) maps the paper to assignment items and identifies the remaining separate full-screen IDE screenshot. Keep the 13-page baseline draft, review notes and run logs outside that directory.
+Include the two comparison tables, validation rule, example predictions, class-level errors and serving checks directly in the [Slovak exam report](../../../submission/report/CONTEXT.md). Keep the first CPU series and the second GPU series distinct when interpreting timings.
 
-Follow the [standalone paper workflow](../submission/CONTEXT.md) when refreshing the report. Keep data and heavy run artifacts out of Git.
+Follow the [evidence workflow](../submission/CONTEXT.md) when refreshing the paper and talk. Keep data and heavy run artifacts out of Git.
 
 ## 6. Use the classifier in the exam application
 
-The [ONNX export and C# verification guide](export.md) describes the two runtime files, their hashes and the exact reconstruction steps. The ASP.NET Core project includes the approved bundle automatically. Keep the export scripts, ONNX graph and parity fixtures separate from the standalone assignment.
+The [ONNX export and C# verification guide](export.md) describes the two runtime files, their hashes and the exact reconstruction steps. The ASP.NET Core project includes the approved bundle automatically. The export scripts, graph and parity fixtures belong to the exam project.

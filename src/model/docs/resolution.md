@@ -45,7 +45,7 @@ The [CPU benchmark](../benchmark.py) used TensorFlow on a Windows Intel Core i5-
 
 At 128 px, flattening fed 18,816 features into the dense layer. Even with nearly five times the control's parameters, training accuracy reached only 59.57% at epoch 15. The small gap to validation (57.64%) gives little evidence of a simple overfitting problem. The fourth block at 160 px reduced the dense input to 8,192 features. At epoch 12, `deep160` reached 80.09% training and 75.71% validation accuracy. By epoch 15 training had risen to 83.11% while validation had fallen to 73.57%.
 
-**The application now uses [`deep160-v1`](export.md).** Changing depth and resolution together limits what we can attribute to either one. A useful next test would compare three and four blocks at the same resolution across multiple seeds. These observations provide no estimate of the benefit of 512 × 512. The 160 × 160 ONNX graph passed independent C# checks in the local application and Linux container. The earlier Azure revision used `flip-v1`.
+**The application now uses [`deep160-v1`](export.md).** Changing depth and resolution together limits what we can attribute to either one. A useful next test would compare three and four blocks at the same resolution across multiple seeds. These observations provide no estimate of the benefit of 512 × 512. The 160 × 160 ONNX graph passed independent C# checks in the local application and Linux container. The [verified Azure deployment](../../../docs/deployment.md#verified-deep160-release) replaced `flip-v1` with that model.
 
 ### Saved evidence
 
@@ -57,7 +57,7 @@ At 128 px, flattening fed 18,816 features into the dense layer. Even with nearly
 
 Maximum absolute reload differences across 100 probe scores were 5.07 × 10⁻⁷, 4.77 × 10⁻⁷ and 2.98 × 10⁻⁷ in table order, below the 10⁻⁵ limit. All winning labels and validation accuracies matched. An independent check reconciled file identities, all test rows, probabilities, winners, loss, confusion counts, macro F1 and ten single-image predictions per model, including the original `flip` reference.
 
-The local checkpoint pair is `runs/resolution/deep160/deep160.json` and `runs/resolution/deep160/deep160.hdf5`. Sections 9.4–9.10 of the [Task 2 report](../submission/rubric.md) cover this work on pages 24–30. The single combined PDF is `submission/output/hand-in/Zadanie-2-CNN.pdf`.
+The local checkpoint pair is `runs/resolution/deep160/deep160.json` and `runs/resolution/deep160/deep160.hdf5`. The [exam report](../../../submission/report/CONTEXT.md) covers this study alongside the first series and the application that serves the selected model.
 
 ## Question and protocol
 
@@ -99,7 +99,7 @@ python compare.py report --study resolution --data "$data" --runs "$runs"
 python benchmark.py --data "$data" --runs "$runs"
 ```
 
-The measured GPU run read a local Linux copy of the prepared directory for faster I/O. `prepare.verify` rechecked its file hashes and manifest against the Windows source. The CPU timing command used the same saved models and the original prepared files in Windows. Use another `runs` path for a repeat. The default resolution training and comparison paths are under `runs/resolution`. The original study defaults to `runs`. Never point a new run at an existing hand-in.
+The measured GPU run read a local Linux copy of the prepared directory for faster I/O. `prepare.verify` rechecked its file hashes and manifest against the Windows source. The CPU timing command used the same saved models and the original prepared files in Windows. Use another `runs` path for a repeat. The default resolution training and comparison paths are under `runs/resolution`. The original study defaults to `runs`. Never point a new run at an existing run.
 
 - Each run has its own named JSON and HDF5 files, training metadata, summary and zero-based epoch history. The [evaluator](../evaluate.py) reloads the pair in a new process, checks all 100 saved probe scores and winners and confirms validation accuracy. It then generates predictions, per-class results, a confusion matrix and ten single-image examples under `evaluation/`. Test rows follow the same manifest order at all resolutions.
 - `selection.json` binds the decision to the exact training records. `comparison/` reconciles all test predictions and records gains and losses against `flip64`. `latency.json` records CPU timing for the three saved checkpoints. Keep trained files local.

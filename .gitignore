@@ -16,6 +16,10 @@ __pycache__/
 /src/model/data/
 /src/model/runs/
 /src/model/submission/output/
+/task-2/data/
+/task-2/runs/
+/task-2/output/
+/task-2/kaggle.json
 /submission/*/output/
 
 # Test and build products

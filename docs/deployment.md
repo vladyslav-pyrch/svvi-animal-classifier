@@ -7,11 +7,25 @@ By **Vladyslav Pyrch**
 
 The [root Dockerfile](../Dockerfile) packages the React client, ASP.NET Core API and approved [ONNX bundle](../src/model/docs/export.md) into one local Linux image. The [workflow](../.github/workflows/ci.yml) tests the combined image and uses Azure Container Registry (ACR) to deliver it to Azure Container Apps. The app pulls by digest. No training data or persistent upload storage is required.
 
-## Current local build
+## Verified deep160 release
+
+On 27 December 2026 at 05:53 UTC, Azure Container Apps routed **100% of public traffic** to the healthy, active revision `ca-faunalens--r52064825714a1` in Austria East. [GitHub Actions run 52064825714](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52064825714/attempts/1) passed all seven jobs on the first attempt for [commit e28fab6](https://github.com/vladyslav-pyrch/svvi-animal-classifier/commit/e28fab6919858c4733177c730411c7c5eba33a36). The six CI jobs ran 109 tests before deployment.
+
+| Evidence | Observed value |
+|---|---|
+| Production and revision URLs | [Public application](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) and [direct deep160 revision](https://ca-faunalens--r52064825714a1.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) |
+| ACR image pinned by Azure | `acrsvvidilp7zoxgoyj4.azurecr.io/faunalens@sha256:827006eaa6e07c3783342790205d0b2097f4e788fe0e0424b3edbe07ad25c1ba` |
+| Model | [deep160-v1](../src/model/docs/export.md), 160 × 160 RGB, 10 classes |
+| Ingress and compute | HTTPS to port 8080, 0.5 CPU, 1 GiB RAM, 0–1 replicas |
+| Previous traffic target | `ca-faunalens--r51846266713a2` serving `flip-v1` from [2bb5b1f](https://github.com/vladyslav-pyrch/svvi-animal-classifier/commit/2bb5b1ff399a4c79e8a142c636077855dc644b58) |
+
+The [tested build](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52064825714/job/160985915908) and [deployment](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52064825714/job/160986527367) reported the same image index digest. The ACR tag `e28fab6919858c4733177c730411c7c5eba33a36-r52064825714a1` resolved to that digest. The Linux AMD64 manifest and configuration also matched the build. Azure reported the same image on its latest ready revision.
+
+Both URLs passed the smoke test, including the deep link, missing asset (404), invalid image (415) and portrait (butterfly at 99.75%). An independent check sent all [15 synthetic fixtures](../tests/fixtures/deep160-v1/cases.json) to each URL. Both returned identical predictions across all ten winning classes. All 150 scores per host matched Keras within tolerance, with a maximum absolute difference of 0.000000632 or less. All five Chromium scenarios passed on the public host, including the ten gallery photos. The [74.94% accuracy](../src/model/docs/resolution.md) comes from the held-out test set evaluated locally.
+
+## Local verification
 
 The local Linux AMD64 build uses `deep160-v1`. Its [manifest](../src/model/bundles/deep160-v1/manifest.json) identifies the graph and 160 × 160 input. The Docker context permits only this model pair. On 27 December 2026 the container ran as UID 1654, passed all five Chromium scenarios and returned butterfly at 99.75% for the [current synthetic portrait](../tests/fixtures/deep160-v1/portrait.png). Comparison with Keras covered every test image and all ten scores. The [parity guide](../src/model/docs/export.md) records the measurements.
-
-The exam screenshots and Azure evidence for `2bb5b1f` describe the older `flip-v1` deployment. This change has been verified locally. Release it through the tested-image workflow and record the serving revision and digest before attributing the new accuracy to Azure. For a rollback, run the smoke test and browser suite from the revision corresponding to the restored image. Each version has its own synthetic input and reference scores.
 
 ## First verified Azure release
 
@@ -114,22 +128,36 @@ If local `az acr login` asks for a username, cancel it and refresh the Azure ses
 
 ## Verify the public revision
 
+Use the Azure connection for the target subscription. Set `$group` here even if you skipped the provisioning steps. Compare the image with the digest in the successful deploy job.
+
 ```powershell
+$group = 'rg-svvi-faunalens'
 $app = az containerapp show -g $group -n ca-faunalens -o json | ConvertFrom-Json
 $ingress = $app.properties.configuration.ingress
 $ingress.traffic
 $revision = ($ingress.traffic | Where-Object weight -EQ 100).revisionName
-az containerapp revision show -g $group -n ca-faunalens --revision $revision --query properties.template.containers[0].image -o tsv
+if (!$revision) { throw 'Expected one pinned revision with 100% of public traffic' }
+$rev = az containerapp revision show -g $group -n ca-faunalens --revision $revision -o json | ConvertFrom-Json
+if (!$rev -or !$rev.properties.active -or $rev.properties.healthState -ne 'Healthy') { throw 'Revision is not healthy' }
+$rev.properties.template.containers[0].image
+python -m delivery.smoke "https://$($rev.properties.fqdn)"
+if ($LASTEXITCODE) { throw 'Direct revision check failed' }
 python -m delivery.smoke "https://$($ingress.fqdn)"
+if ($LASTEXITCODE) { throw 'Public check failed' }
 $env:SVVI_APP_HOST = $ingress.fqdn
-try { npm --prefix src/frontend run test:e2e } finally { Remove-Item Env:SVVI_APP_HOST }
+try {
+    npm --prefix src/frontend run test:e2e
+    if ($LASTEXITCODE) { throw 'Browser checks failed' }
+} finally { Remove-Item Env:SVVI_APP_HOST }
 ```
 
 Use a fresh shell with no `SVVI_UI_PORT` override. The [browser suite](../src/frontend/e2e/classifier.spec.ts) sends only test data and gallery examples. Check the ingress target, serving revision and digest together. Preserve sanitized screenshots from the same revision for the exam report.
 
 ## Roll back and clean up
 
-Read the previous verified revision from the job summary. If necessary reactivate it with `az containerapp revision activate`. Check its image and revision URL before restoring traffic, then repeat the public checks above. Use the previous matching fixture revision if a model changed.
+During a model change the two images can have different portrait bytes and expected probabilities. Candidate checks always require the current deep160 fixture. After restoring traffic, [the rollback check](../delivery/release.py) identifies the working reference on the previous revision's own URL, trying deep160 then flip. The public URL must pass that same reference. A mismatch fails verification. This recovery check was exercised against the two live revision URLs without changing production traffic. The successful run above did not require a rollback.
+
+Set `$previous` to the previous verified revision from the job summary. If necessary reactivate it with `az containerapp revision activate`. Check its image and revision URL before restoring traffic, then repeat the public checks above from a checkout of the restored commit. That checkout supplies the matching smoke and browser expectations.
 
 ```powershell
 az containerapp ingress traffic set -g $group -n ca-faunalens --revision-weight "$previous=100"

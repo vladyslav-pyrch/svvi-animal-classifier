@@ -2,7 +2,7 @@
 type: model-report
 language: sk
 ---
-# Zadanie č. 2 · Klasifikácia zvierat konvolučnou neurónovou sieťou
+# Zadanie č. 2 · Rozpoznávanie geometrických tvarov pomocou CNN
 
 Vypracoval **Vladyslav Pyrch**
 
@@ -10,7 +10,7 @@ Vypracoval **Vladyslav Pyrch**
 
 ## 1. Dataset
 
-[Uveďte zdroj, verziu dát, ukážky každej triedy, percentá rozdelenia a počty snímok podľa triedy. Vysvetlite, ako ste predišli prekryvu množín. Porovnajte zastúpenie tried s požiadavkou zadania na približne rovnaké počty tréningových snímok.]
+[Uveďte zdroj, verziu dát, ukážky každej triedy, percentá rozdelenia a počty snímok podľa triedy. Vysvetlite, ako ste zabránili prieniku susedných záberov videa medzi množinami. Porovnajte zastúpenie tried s požiadavkou zadania na približne rovnaké počty tréningových snímok.]
 
 ## 2. Trénovanie CNN
 

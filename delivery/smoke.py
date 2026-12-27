@@ -59,9 +59,9 @@ def check_prediction(result: dict, expected: dict, cases: dict) -> None:
     require(result.get("score") == max(scores) == scores[expected["index"]], "Inconsistent winner")
 
 
-def smoke(origin: str) -> None:
-    """Only submit the synthetic fixture. No user uploads are read or logged."""
-    cases = json.loads((FIXTURES / "cases.json").read_text(encoding="utf-8"))
+def smoke(origin: str, *, fixtures: Path = FIXTURES) -> None:
+    """Check one approved model using its own synthetic input and Keras scores."""
+    cases = json.loads((fixtures / "cases.json").read_text(encoding="utf-8"))
     home = request(origin, "/", 200, "text/html")
     require(b"FaunaLens" in home and request(origin, "/classify/new", 200, "text/html") == home,
             "Missing React shell or refresh route")
@@ -71,7 +71,7 @@ def smoke(origin: str) -> None:
     request(origin, "/assets/missing.js", 404)
     request(origin, "/api/classify", 415, "application/problem+json", b"broken")
     expected = next(item for item in cases["cases"] if item["image"] == "portrait.png")
-    photo = (FIXTURES / expected["image"]).read_bytes()
+    photo = (fixtures / expected["image"]).read_bytes()
     require(hashlib.sha256(photo).hexdigest() == expected["imageSha256"], "Corrupt portrait fixture")
     result = json.loads(request(origin, "/api/classify", 200, "application/json", photo))
     check_prediction(result, expected, cases)

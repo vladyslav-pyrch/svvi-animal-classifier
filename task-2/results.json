@@ -1,0 +1,488 @@
+{
+  "archive": "ee064eb68609e1ffa0ece2ed7643630d9415eadbc1b041da6dc743592825df87",
+  "seed": 42,
+  "gap": 16,
+  "counts": {
+    "circle": {
+      "train": 2950,
+      "gap": 32,
+      "validation": 369,
+      "test": 369
+    },
+    "square": {
+      "train": 2987,
+      "gap": 32,
+      "validation": 373,
+      "test": 373
+    },
+    "star": {
+      "train": 2987,
+      "gap": 32,
+      "validation": 373,
+      "test": 373
+    },
+    "triangle": {
+      "train": 2950,
+      "gap": 32,
+      "validation": 369,
+      "test": 369
+    }
+  },
+  "manifest": "3b6f9188fd8e9985663d10335ea05eeb19ad78b6dd7cbad69009843a22881658",
+  "source_sha256": "65206567b94d3ac46afc7856f861121099950372a5bdb51dffde09cad15265e0",
+  "environment": "Windows x64, CPython 3.13.5, Intel Core i5-11400H, 6 intra-op threads, 1 inter-op thread",
+  "runs": {
+    "shapes_base": {
+      "manifest": "3b6f9188fd8e9985663d10335ea05eeb19ad78b6dd7cbad69009843a22881658",
+      "seed": 42,
+      "batch": 32,
+      "epochs": 8,
+      "changes": {},
+      "parameters": 406532,
+      "best_epoch": 1,
+      "fit_seconds": 34.714023699983954,
+      "history": {
+        "accuracy": [
+          0.9744820594787598,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "loss": [
+          0.07180649042129517,
+          0.0007417444721795619,
+          0.00017199468857143074,
+          8.553396037314087e-05,
+          4.8951824282994494e-05,
+          3.133924110443331e-05,
+          2.113817390636541e-05,
+          1.486852670495864e-05
+        ],
+        "val_accuracy": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "val_loss": [
+          0.0004534830222837627,
+          0.00014501037367153913,
+          6.506011413875967e-05,
+          3.4372009395156056e-05,
+          2.1841455236426555e-05,
+          1.375888314214535e-05,
+          8.990466994873714e-06,
+          6.245640634006122e-06
+        ]
+      },
+      "tensorflow": "2.22.1",
+      "keras": "3.16.0",
+      "architecture": "1760ed4d22a65aea9bb7f24fce6937ca4fd8acbe40ac9cb2d6cd96ce82b51e6e",
+      "weights": "a7e1bbdb1e830824cc9931d2abc8399bf0fb1d5dbd7ccb14e38a9d059cb6d6b6",
+      "loss": 0.09728114306926727,
+      "accuracy": 0.9851751923561096,
+      "accuracy_score": 0.9851752021563343,
+      "matrix": [
+        [
+          347,
+          22,
+          0,
+          0
+        ],
+        [
+          0,
+          373,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          373,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          369
+        ]
+      ],
+      "reload_error": 0.0,
+      "errors": [
+        "circle/3555.png",
+        "circle/3556.png",
+        "circle/3557.png",
+        "circle/3558.png",
+        "circle/3559.png",
+        "circle/3560.png",
+        "circle/3561.png",
+        "circle/3562.png",
+        "circle/3563.png",
+        "circle/3564.png",
+        "circle/3565.png",
+        "circle/3566.png",
+        "circle/3567.png",
+        "circle/3568.png",
+        "circle/3569.png",
+        "circle/3570.png",
+        "circle/3571.png",
+        "circle/3572.png",
+        "circle/3573.png",
+        "circle/3574.png",
+        "circle/3575.png",
+        "circle/3713.png"
+      ]
+    },
+    "shapes_filters": {
+      "manifest": "3b6f9188fd8e9985663d10335ea05eeb19ad78b6dd7cbad69009843a22881658",
+      "seed": 42,
+      "batch": 32,
+      "epochs": 8,
+      "changes": {
+        "filters": [
+          8,
+          16
+        ]
+      },
+      "parameters": 202276,
+      "best_epoch": 1,
+      "fit_seconds": 22.415931499999715,
+      "history": {
+        "accuracy": [
+          0.9651339054107666,
+          0.9999157786369324,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "loss": [
+          0.10584589838981628,
+          0.0013370744418352842,
+          0.00024044449673965573,
+          0.00011951852502534166,
+          6.854730600025505e-05,
+          4.335220728535205e-05,
+          2.8988499252591282e-05,
+          1.9881093976437114e-05
+        ],
+        "val_accuracy": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "val_loss": [
+          0.002641851780936122,
+          0.0003201850631739944,
+          0.00015002809232100844,
+          7.872132118791342e-05,
+          4.650154005503282e-05,
+          2.964554187201429e-05,
+          1.942789640452247e-05,
+          1.3201717592892237e-05
+        ]
+      },
+      "tensorflow": "2.22.1",
+      "keras": "3.16.0",
+      "architecture": "c1198cb111da5c9195c0f22fbc79ad37cc8b786e291e0bb8bea9bfef2e296d34",
+      "weights": "a8482b456ad1e6c926876551e037bf8f548d8fd94e265b803e1e6d902b7c02c4",
+      "loss": 0.13588553667068481,
+      "accuracy": 0.9804581999778748,
+      "accuracy_score": 0.9804582210242587,
+      "matrix": [
+        [
+          340,
+          29,
+          0,
+          0
+        ],
+        [
+          0,
+          373,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          373,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          369
+        ]
+      ],
+      "reload_error": 0.0,
+      "errors": [
+        "circle/3555.png",
+        "circle/3556.png",
+        "circle/3557.png",
+        "circle/3558.png",
+        "circle/3559.png",
+        "circle/3560.png",
+        "circle/3561.png",
+        "circle/3562.png",
+        "circle/3563.png",
+        "circle/3564.png",
+        "circle/3565.png",
+        "circle/3566.png",
+        "circle/3567.png",
+        "circle/3568.png",
+        "circle/3569.png",
+        "circle/3570.png",
+        "circle/3571.png",
+        "circle/3572.png",
+        "circle/3573.png",
+        "circle/3574.png",
+        "circle/3575.png",
+        "circle/3576.png",
+        "circle/3577.png",
+        "circle/3578.png",
+        "circle/3579.png",
+        "circle/3580.png",
+        "circle/3581.png",
+        "circle/3582.png",
+        "circle/3713.png"
+      ]
+    },
+    "shapes_kernel": {
+      "manifest": "3b6f9188fd8e9985663d10335ea05eeb19ad78b6dd7cbad69009843a22881658",
+      "seed": 42,
+      "batch": 32,
+      "epochs": 8,
+      "changes": {
+        "kernel": 5
+      },
+      "parameters": 359684,
+      "best_epoch": 1,
+      "fit_seconds": 53.97521129998495,
+      "history": {
+        "accuracy": [
+          0.9778507947921753,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "loss": [
+          0.06031924858689308,
+          0.00015962310135364532,
+          4.617062586476095e-05,
+          2.092365684802644e-05,
+          1.1376431757526007e-05,
+          6.864484021207318e-06,
+          4.427343810675666e-06,
+          2.9863358577131294e-06
+        ],
+        "val_accuracy": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "val_loss": [
+          0.00021700424258597195,
+          5.007747677154839e-05,
+          1.7046962966560386e-05,
+          7.91517595644109e-06,
+          4.401465048431419e-06,
+          2.671369884410524e-06,
+          1.684243329691526e-06,
+          1.11600752461527e-06
+        ]
+      },
+      "tensorflow": "2.22.1",
+      "keras": "3.16.0",
+      "architecture": "f76cd3751bce5ffbf82fefa16fbeb1d0b50aa60f4ec792947c36d0c4d11431e0",
+      "weights": "3c14a36e3ac093a3756a7f38ec280fb378a28e419d6241b564015303a30a088a",
+      "loss": 0.06787725538015366,
+      "accuracy": 0.9892183542251587,
+      "accuracy_score": 0.9892183288409704,
+      "matrix": [
+        [
+          353,
+          16,
+          0,
+          0
+        ],
+        [
+          0,
+          373,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          373,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          369
+        ]
+      ],
+      "reload_error": 0.0,
+      "errors": [
+        "circle/3556.png",
+        "circle/3557.png",
+        "circle/3558.png",
+        "circle/3559.png",
+        "circle/3560.png",
+        "circle/3561.png",
+        "circle/3562.png",
+        "circle/3563.png",
+        "circle/3564.png",
+        "circle/3565.png",
+        "circle/3566.png",
+        "circle/3567.png",
+        "circle/3568.png",
+        "circle/3569.png",
+        "circle/3570.png",
+        "circle/3713.png"
+      ]
+    },
+    "shapes_dense": {
+      "manifest": "3b6f9188fd8e9985663d10335ea05eeb19ad78b6dd7cbad69009843a22881658",
+      "seed": 42,
+      "batch": 32,
+      "epochs": 8,
+      "changes": {
+        "units": 32
+      },
+      "parameters": 205668,
+      "best_epoch": 1,
+      "fit_seconds": 57.45399849998648,
+      "history": {
+        "accuracy": [
+          0.9586491584777832,
+          0.9997473359107971,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "loss": [
+          0.10667229443788528,
+          0.0017531506018713117,
+          0.0002847513824235648,
+          0.0001223489234689623,
+          6.922090688021854e-05,
+          4.4477899791672826e-05,
+          3.0753129976801574e-05,
+          2.1946223569102585e-05
+        ],
+        "val_accuracy": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "val_loss": [
+          0.001019671093672514,
+          0.00023860544024500996,
+          8.050433825701475e-05,
+          5.0587725127115846e-05,
+          2.970800233015325e-05,
+          2.1935118638793938e-05,
+          1.504577994637657e-05,
+          1.0672956705093384e-05
+        ]
+      },
+      "tensorflow": "2.22.1",
+      "keras": "3.16.0",
+      "architecture": "f7af88df3a3161a0d126d2f99812aa2e06e6ad3f7a66a97ee922ce40b53cc5b2",
+      "weights": "591e5998e53e594f5498c0ac33d7aeb4260d850dc2ddd58dda5b410ffdc90f85",
+      "loss": 0.09130758792161942,
+      "accuracy": 0.9838274717330933,
+      "accuracy_score": 0.9838274932614556,
+      "matrix": [
+        [
+          345,
+          24,
+          0,
+          0
+        ],
+        [
+          0,
+          373,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          373,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          369
+        ]
+      ],
+      "reload_error": 0.0,
+      "errors": [
+        "circle/3555.png",
+        "circle/3556.png",
+        "circle/3557.png",
+        "circle/3558.png",
+        "circle/3559.png",
+        "circle/3560.png",
+        "circle/3561.png",
+        "circle/3562.png",
+        "circle/3563.png",
+        "circle/3564.png",
+        "circle/3565.png",
+        "circle/3566.png",
+        "circle/3567.png",
+        "circle/3568.png",
+        "circle/3569.png",
+        "circle/3570.png",
+        "circle/3571.png",
+        "circle/3572.png",
+        "circle/3573.png",
+        "circle/3574.png",
+        "circle/3575.png",
+        "circle/3577.png",
+        "circle/3578.png",
+        "circle/3713.png"
+      ]
+    }
+  }
+}

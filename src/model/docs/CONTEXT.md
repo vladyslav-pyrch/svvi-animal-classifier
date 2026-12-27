@@ -10,7 +10,7 @@ type: documentation
 ## Process
 1. Compare the changed scripts, dependency file, manifest and actual output with the model guide. Update invocation, environment, paths, defaults and reproducibility limits. Exercise the instructions from the model folder.
 2. Recalculate affected tables from evidence. Identify split, run and code revision beside claims. Update the handoff contract and parity evidence only when serving behavior changes.
-3. Flag superseded figures or conclusions in the [model paper](../submission/CONTEXT.md). If a selected version, label or claim changes, notify the [exam documentation route](../../../docs/CONTEXT.md) through the change record.
+3. Flag superseded figures or conclusions in the [exam report](../../../submission/report/CONTEXT.md). If a selected version, label or claim changes, notify the [exam documentation route](../../../docs/CONTEXT.md) through the change record.
 
 ## Outputs
 `README.md`, `dataset.md`, `baseline.md`, `experiments.md` and `export.md` in English, with pointers to reproducible evidence. Keep Slovak prose and exam deployment instructions in their own areas.

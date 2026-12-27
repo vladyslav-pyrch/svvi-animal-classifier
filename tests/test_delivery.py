@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
-from delivery.release import APP, app_body, current_revision, promote, release
+from delivery.release import APP, app_body, current_revision, promote, release, verify_rollback
 from delivery.smoke import FIXTURES, CheckFailed, check_prediction, smoke
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,6 +51,46 @@ class SmokeTests(unittest.TestCase):
         request.side_effect = [b"<title>FaunaLens</title>", b"missing client route"]
         with self.assertRaisesRegex(CheckFailed, "refresh route"):
             smoke("https://test.invalid")
+
+    @patch("delivery.smoke.request")
+    def test_flip_rollback_uses_its_own_portrait_and_never_relaxes_candidate_checks(self, request):
+        old = FIXTURES.parent / "flip-v1"
+        cases = json.loads((old / "cases.json").read_text(encoding="utf-8"))
+        portrait = next(c for c in cases["cases"] if c["image"] == "portrait.png")
+        previous = dict(portrait, score=max(portrait["scores"]))
+        uploads = []
+
+        def serve_previous(origin, path, status, mime="", photo=None):
+            if status == 200 and photo is not None:
+                uploads.append((origin, photo))
+                return json.dumps(previous).encode()
+            return b'<title>FaunaLens</title><script src="/assets/app.js"></script>'
+
+        request.side_effect = serve_previous
+        direct, public = "https://previous.example", "https://public.example"
+        with self.assertRaisesRegex(CheckFailed, "differs from Keras"):
+            smoke(direct)
+        with patch("builtins.print"):
+            verify_rollback(direct, public)
+        image = (old / "portrait.png").read_bytes()
+        self.assertEqual(uploads[-2:], [(direct, image), (public, image)])
+
+    @patch("delivery.release.smoke")
+    def test_rollback_rejects_a_public_model_different_from_the_restored_revision(self, check):
+        for direct_is_current in (True, False):
+            with self.subTest(direct_is_current=direct_is_current):
+                check.reset_mock()
+                mismatch = CheckFailed("public model mismatch")
+                check.side_effect = [None, mismatch] if direct_is_current else [
+                    CheckFailed("previous model"), None, mismatch,
+                ]
+                with self.assertRaisesRegex(CheckFailed, "public model mismatch"):
+                    verify_rollback("https://previous.example", "https://public.example")
+                fixtures = FIXTURES if direct_is_current else FIXTURES.parent / "flip-v1"
+                self.assertEqual(check.call_args_list[-2:], [
+                    call("https://previous.example", fixtures=fixtures),
+                    call("https://public.example", fixtures=fixtures),
+                ])
 
 
 class ReleaseTests(unittest.TestCase):
@@ -120,6 +160,21 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(CheckFailed):
             promote(NEW, None, Mock(), Mock(side_effect=CheckFailed("bad upload")), route)
         route.assert_called_once_with(None)
+
+    @patch("delivery.release.verify_rollback")
+    @patch("delivery.release.az")
+    def test_failed_provision_checks_restored_hosts_and_preserves_original_failure(self, az, verify):
+        state = app_body("/group", "austriaeast", IMAGE, "r1", OLD)
+        state["name"] = APP
+        state["properties"]["configuration"]["ingress"]["fqdn"] = "app.example"
+        az.side_effect = [
+            "subscription", {"value": [state]}, RuntimeError("provision failed"),
+            None, state, {"properties": {"fqdn": "previous.example"}},
+        ]
+        with patch("builtins.print"), self.assertRaisesRegex(RuntimeError, "provision failed"):
+            release("rg-test", "austriaeast", IMAGE, "r2")
+        self.assertEqual(az.call_args_list[3].args[-2:], ("--revision-weight", f"{OLD}=100"))
+        verify.assert_called_once_with("https://previous.example", "https://app.example")
 
     @patch("delivery.release.smoke")
     @patch("delivery.release.az")

@@ -12,9 +12,11 @@ Vypracoval **Vladyslav Pyrch**
 
 [Na príklade tejto aplikácie vysvetlite virtualizáciu a kontajnerizáciu, ich rozdiely, Docker, obraz a bežiaci kontajner. Ukážte, akú úlohu majú Git, GitHub, GitHub Actions, priebežná integrácia a doručovanie alebo nasadzovanie (CI/CD).]
 
-[Predstavte Azure, Azure Container Registry a Azure Container Apps. Vysvetlite úlohy C#, ASP.NET Core, Node.js, Reactu, TypeScriptu a Vite. Použite citácie pri konkrétnych tvrdeniach. Pri modeli odkážte na samostatnú dokumentáciu zadania č. 2.]
+[Predstavte Azure, Azure Container Registry a Azure Container Apps. Vysvetlite úlohy C#, ASP.NET Core, Node.js, Reactu, TypeScriptu a Vite. Použite citácie pri konkrétnych tvrdeniach. Vysvetlite, ako natrénovaný model zapadá do webovej služby.]
 
 ## 2. Návrh a implementácia
+
+[Priamo v referáte opíšte Animals-10, rozdelenie údajov, základnú sieť a obe série experimentov. Ukážte priebeh tréningu, porovnanie s rovnakými testovacími snímkami, maticu zámen a príklady predikcií. Vysvetlite výber podľa validácie a náklady na výpočet.]
 
 [Schémou znázornite cestu obrázka z prehliadača cez API až po výsledok. Opíšte organizáciu funkcií, kontrolu vstupu, spracovanie chýb, použitie ONNX Runtime a kontrolu zhody predikcií. Vysvetlite, ako testy overujú jednotlivé časti.]
 
@@ -28,4 +30,4 @@ Vypracoval **Vladyslav Pyrch**
 
 ## Použité zdroje
 
-[Doplňte overené zdroje, odkazy na obrázky a samostatnú prácu o CNN. Skontrolujte väzbu medzi každou citáciou v texte a záznamom v zozname.]
+[Doplňte overené zdroje, odkazy na obrázky, dataset a uložené výsledky experimentov. Uveďte použitie AI. Skontrolujte väzbu medzi každou citáciou v texte a záznamom v zozname.]
