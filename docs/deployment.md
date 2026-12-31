@@ -7,6 +7,14 @@ By **Vladyslav Pyrch**
 
 The [root Dockerfile](../Dockerfile) packages the React client, ASP.NET Core API and approved [ONNX bundle](../src/model/docs/export.md) into one local Linux image. The [workflow](../.github/workflows/ci.yml) tests the combined image and uses Azure Container Registry (ACR) to deliver it to Azure Container Apps. The app pulls by digest. No training data or persistent upload storage is required.
 
+## Verified CI run without a deployment
+
+[Run #7](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/53005407426/attempts/1) checked [491d84f](https://github.com/vladyslav-pyrch/svvi-animal-classifier/commit/491d84fb0b31ba0d0848e5df7a45d575ca7aa9ad) on 31 December 2026. All six CI jobs passed on the first attempt with **119 passing tests**. The totals were workspace (7), data (14), model and export (32), backend (18), frontend (20 unit and 5 browser tests) and delivery (23).
+
+The [change](https://github.com/vladyslav-pyrch/svvi-animal-classifier/compare/b6da8bd...491d84f) updated the workflow, its input check, tests and documentation. No production image input changed. The [frontend job](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/53005407426/job/164121719122) built and tested the image locally on the runner. It skipped saving and uploading the image. GitHub recorded zero artifacts and [skipped deployment](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/53005407426/job/164122483273).
+
+At 17:38 UTC, Azure still reported `ca-faunalens--r52150339227a1` as latest, ready and healthy, serving 100% of public traffic with the same digest as run #6. See [when a run deploys](#when-a-run-deploys).
+
 ## Verified deep160 release
 
 On 27 December 2026, [GitHub Actions run #6](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52150339227/attempts/1) deployed [commit b6da8bd](https://github.com/vladyslav-pyrch/svvi-animal-classifier/commit/b6da8bd1d2ffbe2b63ff5d705d495fd653547270) on the first attempt. All seven jobs passed. The six CI jobs ran **113 tests** across workspace (7), data (14), model and export (26 + 6), backend (18), frontend (20 + 5 browser scenarios) and delivery (17). The seventh job deployed the tested image.
