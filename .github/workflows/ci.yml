@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Redeploy the tested image even without application changes (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -74,6 +79,15 @@ jobs:
       image-id: ${{ steps.package.outputs.image-id }}
     steps:
       - uses: actions/checkout@v5
+      # Compare the entire push, including earlier commits, deletions and renames.
+      - name: Check production image inputs
+        id: image
+        if: github.event_name == 'push' && !github.event.created && !github.event.deleted && vars.AZURE_CLIENT_ID != ''
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BEFORE"
+          python3 -m delivery.image_inputs "$BEFORE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
@@ -102,7 +116,9 @@ jobs:
       # Save the exact tested layers. The job with Azure access never rebuilds them.
       - name: Save tested Linux image
         id: package
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+        if: >-
+          github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != '' &&
+          (steps.image.outputs.changed == 'true' || (github.event_name == 'workflow_dispatch' && inputs.deploy))
         run: |
           echo "image-id=$(docker image inspect svvi-classifier:ci --format '{{.Id}}')" >> "$GITHUB_OUTPUT"
           docker save -o "$RUNNER_TEMP/faunalens.tar" svvi-classifier:ci
@@ -129,8 +145,10 @@ jobs:
 
   deploy:
     needs: [workspace, model-data, model-baseline, backend, frontend, delivery]
-    # Only the main branch is trusted by the federated identity. Forks and PRs run CI only.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    # CI-only runs never archive an image and cannot start a job with Azure access.
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      vars.AZURE_CLIENT_ID != '' && needs.frontend.outputs.image-id != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

@@ -9,17 +9,19 @@ The [root Dockerfile](../Dockerfile) packages the React client, ASP.NET Core API
 
 ## Verified deep160 release
 
-On 27 December 2026 at 05:53 UTC, Azure Container Apps routed **100% of public traffic** to the healthy, active revision `ca-faunalens--r52064825714a1` in Austria East. [GitHub Actions run 52064825714](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52064825714/attempts/1) passed all seven jobs on the first attempt for [commit e28fab6](https://github.com/vladyslav-pyrch/svvi-animal-classifier/commit/e28fab6919858c4733177c730411c7c5eba33a36). The six CI jobs ran 109 tests before deployment.
+On 27 December 2026, [GitHub Actions run #6](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52150339227/attempts/1) deployed [commit b6da8bd](https://github.com/vladyslav-pyrch/svvi-animal-classifier/commit/b6da8bd1d2ffbe2b63ff5d705d495fd653547270) on the first attempt. All seven jobs passed. The six CI jobs ran **113 tests** across workspace (7), data (14), model and export (26 + 6), backend (18), frontend (20 + 5 browser scenarios) and delivery (17). The seventh job deployed the tested image.
+
+On 30 December 2026 at 14:31 UTC, Azure Container Apps routed **100% of public traffic** to the healthy, active revision `ca-faunalens--r52150339227a1` in Austria East.
 
 | Evidence | Observed value |
 |---|---|
-| Production and revision URLs | [Public application](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) and [direct deep160 revision](https://ca-faunalens--r52064825714a1.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) |
-| ACR image pinned by Azure | `acrsvvidilp7zoxgoyj4.azurecr.io/faunalens@sha256:827006eaa6e07c3783342790205d0b2097f4e788fe0e0424b3edbe07ad25c1ba` |
+| Production and revision URLs | [Public application](https://ca-faunalens.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) and [direct deep160 revision](https://ca-faunalens--r52150339227a1.icypebble-9ee46b07.austriaeast.azurecontainerapps.io) |
+| ACR image pinned by Azure | `acrsvvidilp7zoxgoyj4.azurecr.io/faunalens@sha256:bb3615eeb27bbe30daf2cf9bfeac980dddaed08544c0b4cae03543502d3bbe00` |
 | Model | [deep160-v1](../src/model/docs/export.md), 160 × 160 RGB, 10 classes |
 | Ingress and compute | HTTPS to port 8080, 0.5 CPU, 1 GiB RAM, 0–1 replicas |
-| Previous traffic target | `ca-faunalens--r51846266713a2` serving `flip-v1` from [2bb5b1f](https://github.com/vladyslav-pyrch/svvi-animal-classifier/commit/2bb5b1ff399a4c79e8a142c636077855dc644b58) |
+| Previous traffic target | `ca-faunalens--r52064825714a1` serving `deep160-v1` from [e28fab6](https://github.com/vladyslav-pyrch/svvi-animal-classifier/commit/e28fab6919858c4733177c730411c7c5eba33a36), active at 0% |
 
-The [tested build](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52064825714/job/160985915908) and [deployment](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52064825714/job/160986527367) reported the same image index digest. The ACR tag `e28fab6919858c4733177c730411c7c5eba33a36-r52064825714a1` resolved to that digest. The Linux AMD64 manifest and configuration also matched the build. Azure reported the same image on its latest ready revision.
+The [tested build](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52150339227/job/161259545908) and [deployment](https://github.com/vladyslav-pyrch/svvi-animal-classifier/actions/runs/52150339227/job/161260666084) reported the same image index digest. The ACR tag `b6da8bd1d2ffbe2b63ff5d705d495fd653547270-r52150339227a1` resolved to that digest. The Linux AMD64 manifest and configuration also matched the build. Azure reported the same image on its latest ready revision.
 
 Both URLs passed the smoke test, including the deep link, missing asset (404), invalid image (415) and portrait (butterfly at 99.75%). An independent check sent all [15 synthetic fixtures](../tests/fixtures/deep160-v1/cases.json) to each URL. Both returned identical predictions across all ten winning classes. All 150 scores per host matched Keras within tolerance, with a maximum absolute difference of 0.000000632 or less. All five Chromium scenarios passed on the public host, including the ten gallery photos. The [74.94% accuracy](../src/model/docs/resolution.md) comes from the held-out test set evaluated locally.
 
@@ -90,15 +92,26 @@ GitHub CLI must be signed in before `gh api`. The [configuration script](../deli
 
 ## Release from GitHub Actions
 
-1. A pull request, push to `main` or manual dispatch runs the workspace, dataset, model, backend, frontend and delivery jobs. They run without Azure access. The frontend job checks the candidate with [HTTP smoke tests](../delivery/smoke.py) and Chromium before archiving the image for one day.
-2. On configured main runs the deploy job waits for all six checks. It serializes promotions, rejects a stale commit and compares the downloaded image ID with the one that passed browser testing. Only this job can request an OIDC token. No Azure publish profile or password is stored.
+1. A pull request, push to `main` or manual dispatch runs the workspace, dataset, model, backend, frontend and delivery jobs without Azure access. The frontend job builds the image and checks it with [HTTP smoke tests](../delivery/smoke.py) and Chromium. It only archives the tested image for a release, with one day of retention.
+2. The deploy job requires the image ID and all six checks to pass. It serializes promotions, rejects a stale commit and compares the downloaded image ID with the one that passed browser testing. Only this job can request an OIDC token. No Azure publish profile or password is stored.
 3. The job pushes an image tagged with the commit, run ID and attempt. The [release script](../delivery/release.py) accepts only a `faunalens@sha256:…` reference. The digest printed by Docker is the release identity. A local Docker image ID can differ from a registry manifest digest.
 4. The script checks app ownership and records the existing traffic target. In [multiple revision mode](https://learn.microsoft.com/en-us/azure/container-apps/blue-green-deployment) it keeps traffic pinned to that revision while testing the new revision URL. Azure probes `GET /` on port 8080. The script checks the revision's image digest in Azure, then tests the client routes, JavaScript, missing assets, invalid upload and all ten scores for a synthetic portrait. After switching traffic it repeats the checks through the public host. The Actions summary records both revisions and the digest.
 5. For a first release Azure can serve the first ready revision immediately. A failed check disables ingress on the newly created app. On subsequent failures the script restores the previous traffic target, checks it and fails the job. Inspect the active route manually after an interrupted job or an Azure control-plane failure.
 
 The first request can be reset while the container loads the model. CI retries only the startup GET, with a 60-second retry budget. If the app stays unavailable, inspect the container logs in the frontend job. The workflow stops before saving the image. Upload and browser assertions still fail immediately.
 
-Keep `main` restricted to trusted changes. To pause delivery remove `AZURE_CLIENT_ID`. Re-run the configuration script to enable it. Run the workflow manually on the current main commit after fixing credentials or infrastructure.
+### When a run deploys
+
+| Event | Result with Azure configured |
+|---|---|
+| Push to `main` that changes the shipped frontend, backend, selected ONNX graph or manifest, `Dockerfile` or `.dockerignore` | Test and deploy the image |
+| Only documentation, submissions, Task 2, tests, training scripts, unused bundles, workflow or deployment tooling changed | Run CI, skip the image archive, registry push and Azure deployment |
+| Pull request or ordinary manual run | Run CI only |
+| Manual run on `main` with **Redeploy the tested image** checked | Test and deploy even if the image inputs are unchanged |
+
+The [image check](../delivery/image_inputs.py) compares the [before and after commits](https://docs.github.com/en/webhooks/webhook-events-and-payloads#push) of the entire push. A code commit followed by a documentation commit still qualifies. A change reverted in the same push does not. The check uses the [Docker build allowlist](../.dockerignore) and excludes browser configuration, frontend test files and Markdown under `src/frontend/src`. A failed comparison stops the job. To preview a push from the repository root, run `python -m delivery.image_inputs origin/main HEAD` with an up-to-date remote reference.
+
+Keep `main` restricted to trusted changes. To pause delivery remove `AZURE_CLIENT_ID`. Re-run the configuration script to enable it. If a release was blocked by a newer commit or failed before deployment, select **Run workflow** on the current `main` and check the redeploy option after fixing the issue.
 
 ## Manual promotion
 

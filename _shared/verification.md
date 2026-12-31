@@ -7,7 +7,7 @@ Run from the repository root after [setup](../docs/environment.md). Use the rows
 
 ## Available now
 
-[GitHub Actions](../.github/workflows/ci.yml) runs the workspace, model-data, model-baseline, backend and frontend jobs on pull requests, pushes to main and manual dispatch. The delivery job runs offline release tests and compiles the infrastructure. The deploy job requires all six CI jobs, a configured client ID and a trusted main run. Only deploy receives the OIDC permission.
+[GitHub Actions](../.github/workflows/ci.yml) runs the workspace, model-data, model-baseline, backend and frontend jobs on pull requests, pushes to main and manual dispatch. The delivery job runs offline release tests and compiles the infrastructure. The deploy job requires all six CI jobs, a configured client ID and a tested image from a [qualifying main run](../docs/deployment.md#when-a-run-deploys). Only deploy receives the OIDC permission.
 
 | Scope | Command | Passing evidence |
 |---|---|---|
@@ -31,7 +31,7 @@ Run from the repository root after [setup](../docs/environment.md). Use the rows
 | Frontend unit and component tests | `npm --prefix src/frontend test` | Vitest discovers both suites. Validate file and score boundaries, replacement, cancellation, retry and cleanup |
 | Browser integration | Install Chromium following the [client guide](../src/frontend/README.md), then run `npm --prefix src/frontend run test:e2e` | Five Chromium tests exercise the published host. CI builds the [combined image](../Dockerfile) and sets `SVVI_UI_PORT` to test it directly |
 | Local container | [Docker commands and verification](../docs/deployment.md) | Serve React and the real model on the same origin. Check the image ID, non-root runtime, examples, deep links, API failures and full local parity before release |
-| Release logic and architecture | `python -m unittest -v tests.test_delivery` and `az bicep build --file delivery/foundation.bicep --stdout` | Check actual discovery, the tested-image handoff, malformed inputs, first failure and rollback. Bicep must compile |
+| Release logic and architecture | `python -m unittest -v tests.test_delivery` and `az bicep build --file delivery/foundation.bicep --stdout` | Check image input changes, CI-only pushes, the tested-image handoff, malformed inputs, first failure and rollback. Bicep must compile |
 | Candidate and production | `python -m delivery.smoke http://127.0.0.1:8080` and [revision checks](../docs/deployment.md) | Reject a stale revision. Exercise both real inference and malformed input. Check live traffic, readiness, image digest and the browser suite before recording a deployment |
 
 ## Add with each feature
